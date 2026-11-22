@@ -1,17 +1,12 @@
 import { createHash } from "node:crypto";
+import { canonicalize } from "./canonical";
 import { PredictionPayloadSchema, type PredictionPayload } from "./prediction";
 
 const DOMAIN = "TLATOANI/PRED/v1";
 
-/**
- * JSON canónico: claves ordenadas, sin espacios. Suficiente para este payload
- * porque solo contiene textos y enteros (equivale a RFC 8785 en ese caso).
- */
+/** JSON canónico del payload de una predicción. */
 export function canonicalJson(payload: PredictionPayload): string {
-  const ordenado = Object.fromEntries(
-    Object.entries(payload).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-  );
-  return JSON.stringify(ordenado);
+  return canonicalize(payload);
 }
 
 /**
