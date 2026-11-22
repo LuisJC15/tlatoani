@@ -1,6 +1,5 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
-import { canonicalize } from "./canonical";
+import { hashCanonical } from "./hash";
 
 const CONFIG_DOMAIN = "TLATOANI/AGENT-CONFIG/v1";
 
@@ -32,11 +31,7 @@ export type AgentConfig = z.infer<typeof AgentConfigSchema>;
 
 /** config_hash = sha256( "TLATOANI/AGENT-CONFIG/v1" || JSON canónico de la config normalizada ) */
 export function computeConfigHash(input: unknown): string {
-  const config = AgentConfigSchema.parse(input);
-  return createHash("sha256")
-    .update(CONFIG_DOMAIN, "utf8")
-    .update(canonicalize(config), "utf8")
-    .digest("hex");
+  return hashCanonical(CONFIG_DOMAIN, AgentConfigSchema.parse(input));
 }
 
 /** Espejo de la tabla `agents`. */
