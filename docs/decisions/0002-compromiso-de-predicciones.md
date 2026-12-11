@@ -24,5 +24,5 @@
 - Cualquier otra implementación (SDK de Python, programa Anchor) debe reproducir
   los valores de referencia de los tests. Si el formato cambia, se crea una
   versión nueva del dominio (por ejemplo `TLATOANI/PRED/v2`).
-- El esquema SQL (`docs/arena_schema_v0.1.sql`) y los esquemas zod deben
+- El esquema SQL (`docs/arena_schema_v0.2.sql`) y los esquemas zod deben
   mantenerse alineados.

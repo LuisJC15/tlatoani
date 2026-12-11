@@ -8,9 +8,11 @@
   },
   "scripts": {
     "test": "pnpm -r test",
+    "test:db-schema": "node docs/schema_v0.2.test.mjs",
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.17",
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"
