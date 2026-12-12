@@ -6,7 +6,7 @@ export const ResolutionStatusSchema = z.enum(["resolved", "voided", "failed"]);
 
 /**
  * Espejo de la tabla `resolutions`. Cada intento de resolver un mercado queda
- * registrado; solo uno es final.
+ * registrado; el intento vigente es el último con estado resolved o voided.
  * `observed_value` es texto decimal (así lo devuelve PostgreSQL para `numeric`);
  * se convierte con parseDecimalString antes de comparar.
  */
@@ -30,7 +30,9 @@ export const ResolutionSchema = z
       .nullable(),
     resolver_version: z.string().min(1).max(100),
     void_reason: z.string().min(1).max(500).nullable(),
-    is_final: z.boolean(),
+    supersedes_attempt: z.number().int().min(1).nullable(),
+    correction_reason: z.string().min(1).max(500).nullable(),
+    onchain_tx: z.string().nullable(),
     created_at: IsoUtc,
   })
   .strict()
@@ -56,11 +58,25 @@ export const ResolutionSchema = z
         path: ["void_reason"],
       });
     }
-    if (r.status === "failed" && r.is_final) {
+    if ((r.supersedes_attempt === null) !== (r.correction_reason === null)) {
       ctx.addIssue({
         code: "custom",
-        message: "un intento fallido no puede ser final",
-        path: ["is_final"],
+        message: "supersedes_attempt y correction_reason deben aparecer juntos",
+        path: ["supersedes_attempt"],
+      });
+    }
+    if (r.supersedes_attempt !== null && r.supersedes_attempt >= r.attempt) {
+      ctx.addIssue({
+        code: "custom",
+        message: "una resolución solo puede corregir un intento anterior",
+        path: ["supersedes_attempt"],
+      });
+    }
+    if (r.status === "failed" && r.supersedes_attempt !== null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "un intento fallido no puede corregir otro intento",
+        path: ["supersedes_attempt"],
       });
     }
   });

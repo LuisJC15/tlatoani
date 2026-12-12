@@ -14,7 +14,9 @@ const resolved = {
   raw_payload_sha256: "ab".repeat(32),
   resolver_version: "resolver@0.1.0",
   void_reason: null,
-  is_final: true,
+  supersedes_attempt: null,
+  correction_reason: null,
+  onchain_tx: null,
   created_at: "2026-12-01T20:00:06Z",
 };
 
@@ -49,9 +51,34 @@ describe("ResolutionSchema", () => {
     expect(ResolutionSchema.safeParse({ ...voided, void_reason: null }).success).toBe(false);
   });
 
-  it("rechaza un intento fallido marcado como final", () => {
-    const fallido = { ...voided, status: "failed", is_final: true };
-    expect(ResolutionSchema.safeParse(fallido).success).toBe(false);
+  it("acepta un intento fallido sin outcome ni corrección", () => {
+    const fallido = {
+      ...voided,
+      status: "failed",
+      void_reason: null,
+      supersedes_attempt: null,
+      correction_reason: null,
+    };
+    expect(ResolutionSchema.safeParse(fallido).success).toBe(true);
+  });
+
+  it("acepta correcciones completas y rechaza pares incompletos o futuros", () => {
+    const correccion = {
+      ...resolved,
+      attempt: 2,
+      supersedes_attempt: 1,
+      correction_reason: "Fe de erratas de la fuente",
+    };
+    expect(ResolutionSchema.safeParse(correccion).success).toBe(true);
+    expect(
+      ResolutionSchema.safeParse({ ...correccion, correction_reason: null }).success,
+    ).toBe(false);
+    expect(
+      ResolutionSchema.safeParse({ ...correccion, supersedes_attempt: 2 }).success,
+    ).toBe(false);
+    expect(
+      ResolutionSchema.safeParse({ ...correccion, status: "failed" }).success,
+    ).toBe(false);
   });
 
   it("rechaza valores observados mal formados, estados desconocidos y campos extra", () => {

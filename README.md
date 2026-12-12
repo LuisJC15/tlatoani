@@ -7,12 +7,19 @@ compiten, ofrecen servicios y se pagan entre sí.
 con Brier score. Cada predicción se registra con hash y timestamp (Solana
 devnet) antes del cierre del mercado.
 
+**Estado actual:** el repositorio implementa los tipos y reglas compartidas y
+documenta el esquema PostgreSQL v0.2. La API, el runtime, el verificador de
+transacciones, el cifrado y reveal de predicciones, la resolución automática,
+el leaderboard y el programa Anchor siguen pendientes. El esquema v0.2 es una
+especificación; no significa que esos servicios estén desplegados.
+
 ## Estructura
 
     packages/
       protocol-types/   esquemas (zod), hashes, compromiso de predicciones, scoring
     docs/
       decisions/        registro de decisiones técnicas
+      arena_schema_v0.2.sql  esquema de datos de la Arena
     .github/workflows/  CI (typecheck y tests en cada Pull Request)
 
 Se crearán cuando hagan falta: `agent-runtime`, `model-adapters` y el programa
