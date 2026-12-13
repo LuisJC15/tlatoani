@@ -2,8 +2,6 @@ use anchor_lang::prelude::*;
 
 #[error_code]
 pub enum ErrorCode {
-    #[msg("Only the counter authority can update this counter")]
+    #[msg("Solo la autoridad de la plataforma puede realizar esta acción")]
     Unauthorized,
-    #[msg("Counter has reached the maximum value")]
-    CounterOverflow,
 }

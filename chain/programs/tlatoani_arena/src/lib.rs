@@ -15,11 +15,7 @@ declare_id!("8PaMFQ3jFkVAmeB2cddw7TXxjB6oEk5e64A7xw31KCX9");
 pub mod tlatoani_arena {
     use super::*;
 
-    pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
-        crate::instructions::initialize::handle_initialize(ctx)
-    }
-
-    pub fn increment(ctx: Context<Increment>) -> Result<()> {
-        crate::instructions::increment::handle_increment(ctx)
+    pub fn initialize_config(ctx: Context<InitializeConfig>, authority: Pubkey) -> Result<()> {
+        crate::instructions::initialize_config::handle_initialize_config(ctx, authority)
     }
 }
