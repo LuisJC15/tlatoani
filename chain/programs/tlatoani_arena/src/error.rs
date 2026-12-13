@@ -4,4 +4,10 @@ use anchor_lang::prelude::*;
 pub enum ErrorCode {
     #[msg("Solo la autoridad de la plataforma puede realizar esta acción")]
     Unauthorized,
+    #[msg("El cierre debe ser posterior a la hora actual")]
+    InvalidLockTime,
+    #[msg("El cierre no puede ser posterior al momento de observación")]
+    InvalidObserveTime,
+    #[msg("El hash no puede ser todo ceros")]
+    EmptyHash,
 }
