@@ -18,4 +18,16 @@ pub mod tlatoani_arena {
     pub fn initialize_config(ctx: Context<InitializeConfig>, authority: Pubkey) -> Result<()> {
         crate::instructions::initialize_config::handle_initialize_config(ctx, authority)
     }
+
+    pub fn create_market(
+        ctx: Context<CreateMarket>,
+        market_id: [u8; 16],
+        locks_at: i64,
+        observe_at: i64,
+        spec_hash: [u8; 32],
+    ) -> Result<()> {
+        crate::instructions::create_market::handle_create_market(
+            ctx, market_id, locks_at, observe_at, spec_hash,
+        )
+    }
 }
