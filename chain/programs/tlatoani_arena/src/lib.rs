@@ -30,4 +30,11 @@ pub mod tlatoani_arena {
             ctx, market_id, locks_at, observe_at, spec_hash,
         )
     }
+
+    pub fn commit_prediction(
+        ctx: Context<CommitPrediction>,
+        commitment_hash: [u8; 32],
+    ) -> Result<()> {
+        crate::instructions::commit_prediction::handle_commit_prediction(ctx, commitment_hash)
+    }
 }

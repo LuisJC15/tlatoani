@@ -10,4 +10,6 @@ pub enum ErrorCode {
     InvalidObserveTime,
     #[msg("El hash no puede ser todo ceros")]
     EmptyHash,
+    #[msg("El mercado ya cerró: no se aceptan más predicciones")]
+    MarketLocked,
 }

@@ -15,6 +15,10 @@ use {
 
 /// Hora simulada con la que arrancan las pruebas, en segundos Unix.
 pub const AHORA: i64 = 1_800_000_000;
+pub const MERCADO: [u8; 16] = [7; 16];
+pub const HASH: [u8; 32] = [9; 32]; // hash de la especificación del mercado
+pub const CIERRE: i64 = AHORA + 3_600; // dentro de una hora
+pub const OBSERVACION: i64 = AHORA + 7_200; // dentro de dos horas
 
 /// Un simulador con el programa cargado, el reloj en `AHORA` y un pagador con fondos.
 pub fn setup() -> (LiteSVM, Keypair) {
@@ -64,6 +68,40 @@ pub fn initialize_config_ix(payer: &Pubkey, authority: Pubkey) -> Instruction {
     )
 }
 
+pub fn market_pda(market_id: [u8; 16]) -> Pubkey {
+    Pubkey::find_program_address(
+        &[tlatoani_arena::constants::MARKET_SEED, market_id.as_ref()],
+        &tlatoani_arena::id(),
+    )
+    .0
+}
+
+pub fn create_market_ix(
+    authority: &Pubkey,
+    market_id: [u8; 16],
+    locks_at: i64,
+    observe_at: i64,
+    spec_hash: [u8; 32],
+) -> Instruction {
+    Instruction::new_with_bytes(
+        tlatoani_arena::id(),
+        &tlatoani_arena::instruction::CreateMarket {
+            market_id,
+            locks_at,
+            observe_at,
+            spec_hash,
+        }
+        .data(),
+        tlatoani_arena::accounts::CreateMarket {
+            authority: *authority,
+            config: config_pda(),
+            market: market_pda(market_id),
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    )
+}
+
 /// Firma y envía una instrucción. Si falla, devuelve los registros de la transacción.
 pub fn send(svm: &mut LiteSVM, payer: &Keypair, ix: Instruction) -> Result<(), Vec<String>> {
     let blockhash = svm.latest_blockhash();
@@ -88,4 +126,26 @@ pub fn read_config(svm: &LiteSVM) -> tlatoani_arena::state::ArenaConfig {
     let account = svm.get_account(&config_pda()).unwrap();
     let mut data: &[u8] = &account.data;
     tlatoani_arena::state::ArenaConfig::try_deserialize(&mut data).unwrap()
+}
+
+pub fn read_market(svm: &LiteSVM, market_id: [u8; 16]) -> tlatoani_arena::state::Market {
+    let account = svm.get_account(&market_pda(market_id)).unwrap();
+    let mut data: &[u8] = &account.data;
+    tlatoani_arena::state::Market::try_deserialize(&mut data).unwrap()
+}
+
+/// Un simulador con la configuración ya inicializada; el pagador es la autoridad.
+pub fn setup_con_config() -> (LiteSVM, Keypair) {
+    let (mut svm, authority) = setup();
+    let ix = initialize_config_ix(&authority.pubkey(), authority.pubkey());
+    send(&mut svm, &authority, ix).unwrap();
+    (svm, authority)
+}
+
+/// Lo anterior, más un mercado creado (cierra en `CIERRE`, se observa en `OBSERVACION`).
+pub fn setup_con_mercado() -> (LiteSVM, Keypair) {
+    let (mut svm, authority) = setup_con_config();
+    let ix = create_market_ix(&authority.pubkey(), MERCADO, CIERRE, OBSERVACION, HASH);
+    send(&mut svm, &authority, ix).unwrap();
+    (svm, authority)
 }
