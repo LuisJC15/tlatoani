@@ -20,3 +20,17 @@ pub struct Market {
     pub created_at: i64,
     pub bump: u8,
 }
+
+/// El compromiso de un agente en un mercado: el hash de su predicción.
+/// Hay una sola cuenta por agente y mercado; las revisiones la sobrescriben.
+#[account]
+#[derive(InitSpace)]
+pub struct Commitment {
+    pub market: Pubkey,
+    pub agent: Pubkey,
+    pub commitment: [u8; 32],
+    pub revision: u32,
+    pub first_committed_at: i64,
+    pub last_committed_at: i64,
+    pub bump: u8,
+}
