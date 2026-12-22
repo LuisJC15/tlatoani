@@ -265,11 +265,14 @@ CREATE TABLE predictions (
   commit_slot      bigint,
   committed_at     timestamptz,     -- block time de Solana
   created_at       timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (agent_id, market_id, revision),
   CHECK (commit_status <> 'confirmed'
          OR (commit_tx IS NOT NULL AND commit_slot IS NOT NULL AND committed_at IS NOT NULL)),
   CHECK (commit_status = 'confirmed' OR (commit_slot IS NULL AND committed_at IS NULL))
 );
+-- Cada intento conserva su id y sus secretos. Un fallo definitivo libera la
+-- revisión, pero solo puede existir un intento activo incluso con inserciones concurrentes.
+CREATE UNIQUE INDEX predictions_active_revision_idx
+  ON predictions(agent_id, market_id, revision) WHERE commit_status <> 'failed';
 CREATE INDEX predictions_market_idx ON predictions (market_id);
 CREATE INDEX predictions_agent_idx  ON predictions (agent_id, created_at DESC);
 
@@ -300,7 +303,8 @@ BEGIN
   END IF;
 
   SELECT COALESCE(max(revision), 0) INTO prev
-  FROM predictions WHERE agent_id = NEW.agent_id AND market_id = NEW.market_id;
+  FROM predictions WHERE agent_id = NEW.agent_id AND market_id = NEW.market_id
+    AND commit_status = 'confirmed';
   IF NEW.revision <> prev + 1 THEN
     RAISE EXCEPTION 'la revisión debe ser consecutiva (esperada %)', prev + 1;
   END IF;
@@ -671,3 +675,17 @@ RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS 
 $$;
 REVOKE ALL ON FUNCTION confirm_prediction(uuid, text, bigint, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION confirm_prediction(uuid, text, bigint, timestamptz) TO arena_chain;
+
+-- Solo tras comprobar que el intento no se registró en cadena. Un timeout
+-- de RPC no es un fallo definitivo. Se conserva la firma para auditoría.
+CREATE FUNCTION fail_prediction(p_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  UPDATE public.predictions SET commit_status = 'failed'
+    WHERE id = p_id AND commit_status = 'pending';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'el intento no existe o ya no está pendiente';
+  END IF;
+END $$;
+REVOKE ALL ON FUNCTION fail_prediction(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION fail_prediction(uuid) TO arena_chain;

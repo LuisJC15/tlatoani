@@ -142,8 +142,11 @@ const asRole = async (role, label, expected, sql, params = []) => {
   await db.exec(`SET ROLE ${role}`);
   try { await chk(`[${role}] ${label}`, expected, sql, params); } finally { await db.exec("RESET ROLE"); }
 };
-const ins2 = [`insert into predictions(agent_id,agent_version_id,market_id,revision,commitment) values($1,$2,$3,1,decode(repeat('05',32),'hex'))`, [AG, AV, MK2]];
-await asRole("arena_app", "insertar una predicción", "pass", ...ins2);
+const intento = (rev) => [
+  `insert into predictions(agent_id,agent_version_id,market_id,revision,commitment)
+   values($1,$2,$3,$4,decode(repeat('05',32),'hex'))`, [AG, AV, MK2, rev],
+];
+await asRole("arena_app", "insertar una predicción", "pass", ...intento(1));
 const P2 = (await one(`select id from predictions where market_id='${MK2}'`)).id;
 await asRole("arena_app", "guardar la firma de la tx", "pass", `update predictions set commit_tx='sigX' where id='${P2}'`);
 await asRole("arena_app", "confirmar el commit directamente", "reject", `update predictions set commit_status='confirmed', commit_slot=1, committed_at=now() where id='${P2}'`);
@@ -160,6 +163,26 @@ await asRole("arena_reader", "leer prediction_secrets", "reject", `select * from
 await asRole("arena_reader", "insertar en agents", "reject", `insert into agents(owner_id,name) values('${U}','intruso')`);
 await asRole("arena_revealer", "leer prediction_secrets", "pass", `select * from prediction_secrets`);
 await asRole("arena_revealer", "modificar prediction_secrets", "reject", `update prediction_secrets set key_id='x'`);
+
+console.log("\n== reintentos de revisión ==");
+await asRole("arena_app", "iniciar revisión 2", "pass", ...intento(2));
+const fallida = (await one(`select id from predictions where market_id='${MK2}' and revision=2`)).id;
+await asRole("arena_app", "duplicar pendiente", "reject", ...intento(2));
+await asRole("arena_app", "adelantar revisión con otra pendiente", "reject", ...intento(3));
+const fallo = `select fail_prediction('${fallida}')`;
+await asRole("arena_app", "marcar fallo desde la API", "reject", fallo);
+await asRole("arena_chain", "registrar fallo definitivo", "pass", fallo);
+await asRole("arena_chain", "reabrir un fallo", "reject", fallo);
+await asRole("arena_app", "saltar una revisión fallida", "reject", ...intento(3));
+await asRole("arena_app", "reintentar revisión 2", "pass", ...intento(2));
+const reintento = await one(`select id from predictions where market_id='${MK2}' and revision=2 and commit_status='pending'`);
+if (!reintento || reintento.id === fallida) throw new Error("Falta el nuevo intento");
+const anterior = await one(`select commit_status from predictions where id='${fallida}'`);
+if (anterior?.commit_status !== "failed") throw new Error("Se perdió el intento fallido");
+await asRole("arena_chain", "confirmar reintento", "pass", `select confirm_prediction('${reintento.id}','sigY',2,now())`);
+await asRole("arena_app", "avanzar a revisión 3", "pass", ...intento(3));
+const final = await one(`select id from final_predictions where market_id='${MK2}'`);
+if (final?.id !== reintento.id) throw new Error("La revisión confirmada no coincide");
 
 console.log("\n== temporadas ==");
 await chk("editar reglas en borrador", "pass", `update seasons set rules='{"a":1}' where id='${S}'`);
@@ -190,3 +213,4 @@ await asRole("arena_curator", "no mover cierre de mercado abierto", "reject",
   `update markets set locks_at=$2 where id=$1`, [MK3, iso(99999999)]);
 
 console.log(`\nRESULTADO: ${ok} correctos, ${bad} inesperados`);
+if (bad > 0) process.exitCode = 1;

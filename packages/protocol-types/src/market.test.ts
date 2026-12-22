@@ -79,3 +79,8 @@ describe("MarketSchema", () => {
     expect(MarketSchema.safeParse({ ...market, status: "quizas" }).success).toBe(false);
   });
 });
+
+it("exige segundos enteros para los tiempos del programa", () => {
+  expect(MarketSchema.safeParse({ ...market, locks_at: "2026-11-30T23:59:00.500Z" }).success).toBe(false);
+  expect(() => computeSpecHash({ ...spec, observe_at: "2026-12-01T18:00:00.500Z" })).toThrow();
+});
