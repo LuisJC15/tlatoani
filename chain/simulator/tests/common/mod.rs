@@ -28,8 +28,8 @@ pub const OBSERVACION: i64 = AHORA + 7_200; // dentro de dos horas
 pub fn setup() -> (LiteSVM, Keypair) {
     let mut svm = LiteSVM::new();
     let bytes = include_bytes!(concat!(
-        env!("CARGO_TARGET_TMPDIR"),
-        "/../deploy/tlatoani_arena.so"
+        env!("CARGO_MANIFEST_DIR"),
+        "/../target/deploy/tlatoani_arena.so"
     ));
     svm.add_program(tlatoani_arena::id(), bytes).unwrap();
     set_time(&mut svm, AHORA);
@@ -245,4 +245,30 @@ pub fn send_con_logs(
     svm.send_transaction(tx)
         .map(|meta| meta.logs)
         .map_err(|e| e.meta.logs)
+}
+
+pub fn revise_prediction_ix(
+    authority: &Pubkey,
+    agent: &Pubkey,
+    market_id: [u8; 16],
+    commitment_hash: [u8; 32],
+    revision: u32,
+) -> Instruction {
+    let market = market_pda(market_id);
+    Instruction::new_with_bytes(
+        tlatoani_arena::id(),
+        &tlatoani_arena::instruction::RevisePrediction {
+            commitment_hash,
+            revision,
+        }
+        .data(),
+        tlatoani_arena::accounts::RevisePrediction {
+            authority: *authority,
+            agent: *agent,
+            config: config_pda(),
+            market,
+            commitment: commitment_pda(&market, agent),
+        }
+        .to_account_metas(None),
+    )
 }

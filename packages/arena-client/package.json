@@ -1,0 +1,23 @@
+{
+  "name": "@tlatoani/arena-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --input-type=module -e \"import '@tlatoani/arena-client'\" && vitest run",
+    "check:devnet": "node scripts/check-devnet.ts"
+  },
+  "dependencies": {
+    "@solana/addresses": "8.7.0",
+    "@solana/instructions": "8.7.0",
+    "@solana/keys": "8.7.0",
+    "@solana/rpc": "8.7.0",
+    "@solana/transaction-messages": "8.7.0",
+    "@solana/transactions": "8.7.0",
+    "@tlatoani/protocol-types": "workspace:*"
+  }
+}

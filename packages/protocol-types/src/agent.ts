@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hashCanonical } from "./hash";
+import { hashCanonical } from "./hash.ts";
 
 const CONFIG_DOMAIN = "TLATOANI/AGENT-CONFIG/v1";
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hashCanonical } from "./hash";
+import { hashCanonical } from "./hash.ts";
 
 const SPEC_DOMAIN = "TLATOANI/MARKET-SPEC/v1";
 

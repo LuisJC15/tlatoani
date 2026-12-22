@@ -14,6 +14,6 @@ cluster = "localnet"
 wallet = "~/.config/solana/tlatoani-devnet-keypair.json"
 
 [scripts]
-test = "cargo test"
+test = "bash scripts/test.sh"
 
 [hooks]

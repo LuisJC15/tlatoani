@@ -1,0 +1,110 @@
+{
+  "agent": "8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR",
+  "authority": "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
+  "commit": {
+    "accounts": [
+      [
+        "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
+        true,
+        true
+      ],
+      [
+        "8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR",
+        true,
+        false
+      ],
+      [
+        "EVFjPeiNpJv3BdptxcwvVKPgWUJR3mHpT2QzrQbLUJYn",
+        false,
+        false
+      ],
+      [
+        "DSdCzqaCrLZHUy73QuX8QE6qnExbHFFU5fCwfcnoaxQY",
+        false,
+        false
+      ],
+      [
+        "BZrzwhyDXGHGYXWzXTNdLoawZ1FKJCa9Dg4rxf9GtJaF",
+        false,
+        true
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ]
+    ],
+    "data": "XPq25woW6kcFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQ=="
+  },
+  "commitment": [
+    "BZrzwhyDXGHGYXWzXTNdLoawZ1FKJCa9Dg4rxf9GtJaF",
+    255
+  ],
+  "commitmentData": "PXCBgBiTTVe43LPaxStloKkGWf5H2RBisjNWyLhiBXwwT37rZRBC+QICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYCAAAAAckMawAAAAACyQxrAAAAAP8=",
+  "config": [
+    "EVFjPeiNpJv3BdptxcwvVKPgWUJR3mHpT2QzrQbLUJYn",
+    252
+  ],
+  "configData": "Cbq1kcUyISYBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAfw=",
+  "create": {
+    "accounts": [
+      [
+        "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
+        true,
+        true
+      ],
+      [
+        "EVFjPeiNpJv3BdptxcwvVKPgWUJR3mHpT2QzrQbLUJYn",
+        false,
+        false
+      ],
+      [
+        "DSdCzqaCrLZHUy73QuX8QE6qnExbHFFU5fCwfcnoaxQY",
+        false,
+        true
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ]
+    ],
+    "data": "Z+Jh68i8+/4SNFZ4mrxN74ASNFZ4mrzexA0OawAAAAAgCw9rAAAAADiB6vJzFfdh8mW9q7WYljaF2QYEf8tv/bz1gka0Ck6W"
+  },
+  "market": [
+    "DSdCzqaCrLZHUy73QuX8QE6qnExbHFFU5fCwfcnoaxQY",
+    255
+  ],
+  "marketData": "277VNwDjxpoSNFZ4mrxN74ASNFZ4mrzexA0OawAAAAAgCw9rAAAAADiB6vJzFfdh8mW9q7WYljaF2QYEf8tv/bz1gka0Ck6WAMkMawAAAAD/",
+  "program": "8PaMFQ3jFkVAmeB2cddw7TXxjB6oEk5e64A7xw31KCX9",
+  "revise": {
+    "accounts": [
+      [
+        "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
+        true,
+        false
+      ],
+      [
+        "8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR",
+        true,
+        false
+      ],
+      [
+        "EVFjPeiNpJv3BdptxcwvVKPgWUJR3mHpT2QzrQbLUJYn",
+        false,
+        false
+      ],
+      [
+        "DSdCzqaCrLZHUy73QuX8QE6qnExbHFFU5fCwfcnoaxQY",
+        false,
+        false
+      ],
+      [
+        "BZrzwhyDXGHGYXWzXTNdLoawZ1FKJCa9Dg4rxf9GtJaF",
+        false,
+        true
+      ]
+    ],
+    "data": "ccAYb+mmhYoGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgIAAAA="
+  }
+}
