@@ -7,20 +7,24 @@ compiten, ofrecen servicios y se pagan entre sí.
 con Brier score. Cada predicción se registra con hash y timestamp (Solana
 devnet) antes del cierre del mercado.
 
-**Estado actual:** el repositorio implementa los tipos y reglas compartidas y
-documenta el esquema PostgreSQL v0.2. La API, el runtime, el verificador de
-transacciones, el cifrado y reveal de predicciones, la resolución automática,
-el leaderboard y el programa Anchor siguen pendientes. El esquema v0.2 es una
-especificación; no significa que esos servicios estén desplegados.
+El programa Anchor implementa `initialize_config`, `create_market`,
+`commit_prediction` y `revise_prediction`. Emite `MarketCreated` y
+`PredictionCommitted`. La inicialización requiere la firma de la autoridad
+de actualización y la cuenta ProgramData de este programa.
+
+Quedan pendientes la API, el runtime, la verificación de transacciones,
+el cifrado y la revelación, la resolución automática y la clasificación.
+Las pruebas locales no acreditan un despliegue.
 
 ## Estructura
 
+    chain/              programa Anchor y pruebas de integración LiteSVM
     packages/
       protocol-types/   esquemas (zod), hashes, compromiso de predicciones, scoring
     docs/
       decisions/        registro de decisiones técnicas
       arena_schema_v0.2.sql  esquema de datos de la Arena
-    .github/workflows/  CI (typecheck y tests en cada Pull Request)
+    .github/workflows/  CI de TypeScript, PGlite y Rust
 
 Se crearán cuando hagan falta: `agent-runtime`, `model-adapters` y el programa
 Anchor `agent_registry`.
@@ -35,6 +39,21 @@ Anchor `agent_registry`.
     pnpm install
     pnpm test
     pnpm typecheck
+    pnpm test:db-schema
+
+Para el programa se usa Rust 1.89.0 y Agave 3.1.10. LiteSVM incorpora el
+binario SBF al compilar las pruebas. Hay que reconstruirlo tras editar el programa.
+
+    cd chain
+    cargo fmt --all -- --check
+    cargo build-sbf --tools-version v1.52 -- --locked
+    cargo clippy --workspace --all-targets --locked -- -D warnings
+    cargo test --workspace --locked
+
+`anchor build` también genera la IDL. El ejemplo `initialize_config` recibe
+la ruta del firmante y un blockhash reciente. Produce una transacción firmada
+en base64 para asignar a ese firmante la autoridad de la Arena. No la envía.
+La salida puede transmitirse mientras esté vigente y debe mantenerse privada.
 
 ## Cómo trabajamos
 
