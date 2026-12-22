@@ -16,4 +16,6 @@ pub enum ErrorCode {
     InvalidRevision,
     #[msg("La autoridad y el agente deben usar claves distintas")]
     SameSigner,
+    #[msg("La autoridad no puede ser la clave nula")]
+    InvalidAuthority,
 }

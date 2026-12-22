@@ -47,5 +47,21 @@ pub fn handle_create_market(
     market.spec_hash = spec_hash;
     market.created_at = now;
     market.bump = ctx.bumps.market;
+    emit!(MarketCreated {
+        market: market.key(),
+        market_id,
+        locks_at,
+        observe_at,
+        spec_hash,
+    });
     Ok(())
+}
+
+#[event]
+pub struct MarketCreated {
+    pub market: Pubkey,
+    pub market_id: [u8; 16],
+    pub locks_at: i64,
+    pub observe_at: i64,
+    pub spec_hash: [u8; 32],
 }

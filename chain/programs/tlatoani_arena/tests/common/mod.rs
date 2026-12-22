@@ -3,7 +3,11 @@
 use {
     anchor_lang::{
         prelude::{Clock, Pubkey},
-        solana_program::{instruction::Instruction, system_program},
+        solana_program::{
+            bpf_loader_upgradeable::{self, UpgradeableLoaderState},
+            instruction::Instruction,
+            system_program,
+        },
         AccountDeserialize, InstructionData, ToAccountMetas,
     },
     litesvm::LiteSVM,
@@ -30,6 +34,15 @@ pub fn setup() -> (LiteSVM, Keypair) {
     svm.add_program(tlatoani_arena::id(), bytes).unwrap();
     set_time(&mut svm, AHORA);
     let payer = nuevo_pagador(&mut svm);
+    // LiteSVM carga programas inmutables. Simulamos el despliegue actualizable de devnet.
+    let address = program_data_pda();
+    let mut account = svm.get_account(&address).unwrap();
+    let metadata = UpgradeableLoaderState::ProgramData {
+        slot: 0,
+        upgrade_authority_address: Some(payer.pubkey()),
+    };
+    bincode::serialize_into(account.data.as_mut_slice(), &metadata).unwrap();
+    svm.set_account(address, account).unwrap();
     (svm, payer)
 }
 
@@ -47,6 +60,14 @@ pub fn set_time(svm: &mut LiteSVM, unix_timestamp: i64) {
     svm.set_sysvar::<Clock>(&clock);
 }
 
+pub fn program_data_pda() -> Pubkey {
+    Pubkey::find_program_address(
+        &[tlatoani_arena::id().as_ref()],
+        &bpf_loader_upgradeable::ID,
+    )
+    .0
+}
+
 pub fn config_pda() -> Pubkey {
     Pubkey::find_program_address(
         &[tlatoani_arena::constants::CONFIG_SEED],
@@ -61,6 +82,7 @@ pub fn initialize_config_ix(payer: &Pubkey, authority: Pubkey) -> Instruction {
         &tlatoani_arena::instruction::InitializeConfig { authority }.data(),
         tlatoani_arena::accounts::InitializeConfig {
             payer: *payer,
+            program_data: program_data_pda(),
             config: config_pda(),
             system_program: system_program::ID,
         }
