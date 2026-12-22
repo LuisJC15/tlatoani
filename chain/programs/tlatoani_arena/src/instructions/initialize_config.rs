@@ -1,4 +1,5 @@
-use anchor_lang::prelude::*;
+use crate::error::ErrorCode;
+use anchor_lang::{prelude::*, solana_program::bpf_loader_upgradeable};
 
 use crate::{constants::CONFIG_SEED, state::ArenaConfig};
 
@@ -6,6 +7,15 @@ use crate::{constants::CONFIG_SEED, state::ArenaConfig};
 pub struct InitializeConfig<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
+
+    // Solo la cuenta ProgramData de este programa acredita al firmante.
+    #[account(
+        seeds = [crate::ID.as_ref()],
+        bump,
+        seeds::program = bpf_loader_upgradeable::ID,
+        constraint = program_data.upgrade_authority_address == Some(payer.key()) @ ErrorCode::Unauthorized
+    )]
+    pub program_data: Account<'info, ProgramData>,
 
     #[account(
         init,
@@ -20,6 +30,7 @@ pub struct InitializeConfig<'info> {
 }
 
 pub fn handle_initialize_config(ctx: Context<InitializeConfig>, authority: Pubkey) -> Result<()> {
+    require_keys_neq!(authority, Pubkey::default(), ErrorCode::InvalidAuthority);
     ctx.accounts.config.authority = authority;
     ctx.accounts.config.bump = ctx.bumps.config;
     Ok(())

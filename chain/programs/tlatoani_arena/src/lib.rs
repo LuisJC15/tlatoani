@@ -37,4 +37,16 @@ pub mod tlatoani_arena {
     ) -> Result<()> {
         crate::instructions::commit_prediction::handle_commit_prediction(ctx, commitment_hash)
     }
+
+    pub fn revise_prediction(
+        ctx: Context<RevisePrediction>,
+        commitment_hash: [u8; 32],
+        revision: u32,
+    ) -> Result<()> {
+        crate::instructions::revise_prediction::handle_revise_prediction(
+            ctx,
+            commitment_hash,
+            revision,
+        )
+    }
 }

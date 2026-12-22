@@ -3,7 +3,7 @@ import { hashCanonical } from "./hash";
 
 const SPEC_DOMAIN = "TLATOANI/MARKET-SPEC/v1";
 
-const IsoUtc = z.string().datetime();
+const IsoUtc = z.string().datetime({ precision: 0 });
 
 export const MarketStatusSchema = z.enum(["draft", "open", "locked", "resolved", "voided"]);
 export const MarketCategorySchema = z.enum(["crypto", "macro", "clima"]);

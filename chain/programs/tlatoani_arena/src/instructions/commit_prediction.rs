@@ -12,6 +12,7 @@ pub struct CommitPrediction<'info> {
     #[account(mut)]
     pub authority: Signer<'info>,
     /// La clave del agente: firma su propio compromiso. No guarda fondos.
+    #[account(constraint = agent.key() != authority.key() @ ErrorCode::SameSigner)]
     pub agent: Signer<'info>,
     #[account(
         seeds = [CONFIG_SEED],
@@ -52,5 +53,6 @@ pub fn handle_commit_prediction(
     commitment.first_committed_at = now;
     commitment.last_committed_at = now;
     commitment.bump = ctx.bumps.commitment;
+    commitment.emit_committed();
     Ok(())
 }

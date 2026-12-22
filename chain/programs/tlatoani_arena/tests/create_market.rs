@@ -7,7 +7,18 @@ fn crea_un_mercado_valido() {
     let (mut svm, authority) = setup_con_config();
     let ix = create_market_ix(&authority.pubkey(), MERCADO, CIERRE, OBSERVACION, HASH);
 
-    assert!(send(&mut svm, &authority, ix).is_ok());
+    use anchor_lang::Event;
+    use base64::{engine::general_purpose::STANDARD, Engine};
+
+    let logs = send_con_logs(&mut svm, &authority, &[], ix).unwrap();
+    let evento = tlatoani_arena::MarketCreated {
+        market: market_pda(MERCADO),
+        market_id: MERCADO,
+        locks_at: CIERRE,
+        observe_at: OBSERVACION,
+        spec_hash: HASH,
+    };
+    assert!(logs.contains(&format!("Program data: {}", STANDARD.encode(evento.data()))));
 
     let market = read_market(&svm, MERCADO);
     assert_eq!(market.market_id, MERCADO);

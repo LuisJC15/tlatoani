@@ -12,4 +12,10 @@ pub enum ErrorCode {
     EmptyHash,
     #[msg("El mercado ya cerró: no se aceptan más predicciones")]
     MarketLocked,
+    #[msg("La revisión debe ser la siguiente a la registrada")]
+    InvalidRevision,
+    #[msg("La autoridad y el agente deben usar claves distintas")]
+    SameSigner,
+    #[msg("La autoridad no puede ser la clave nula")]
+    InvalidAuthority,
 }

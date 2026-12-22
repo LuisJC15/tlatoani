@@ -1,6 +1,6 @@
 # Invariantes de Tlatoani Arena v0.2
 
-Este documento resume qué capa hace cumplir cada regla. La implementación de runtime, API y Anchor sigue pendiente.
+Este documento resume qué capa hace cumplir cada regla. El programa Anchor se prueba en LiteSVM. El runtime y la API siguen pendientes.
 
 | Invariante | PostgreSQL | Backend | Solana/Anchor |
 |---|---|---|---|
@@ -22,3 +22,15 @@ Este documento resume qué capa hace cumplir cada regla. La implementación de r
 - El revelador debe ejecutarse después del cierre; deben vigilarse predicciones confirmadas sin reveal.
 - El acceso al gestor de claves debe estar limitado al servicio revelador y quedar auditado.
 - Las pruebas en PGlite son una primera barrera. Se requieren pruebas PostgreSQL real antes de desplegar.
+
+## Reintentos de predicción
+
+Cada intento tiene un identificador propio. La siguiente revisión se calcula
+desde la última confirmada. El índice parcial permite un único intento pendiente
+o confirmado por agente, mercado y revisión.
+
+Solo `arena_chain` puede invocar `fail_prediction(id)`. Antes debe verificar que
+la transacción falló definitivamente o que expiró sin registrarse. Ante un
+timeout, conserva el intento pendiente y consulta la cadena antes de reintentar.
+Si se confirma el fallo, conserva la firma y los secretos originales y crea
+otra fila con la misma revisión. El número avanza al confirmar el nuevo intento.

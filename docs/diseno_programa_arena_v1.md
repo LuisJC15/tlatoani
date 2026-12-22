@@ -105,7 +105,7 @@ Crea la cuenta `ArenaConfig`. Se llama una sola vez, justo después de desplegar
 - **Firman:** quien paga (el desplegador).
 - **Efecto:** guarda `authority`.
 - **Fallo natural:** una segunda llamada falla porque la cuenta ya existe.
-- **Riesgo:** entre desplegar y llamar a esta instrucción, otra persona podría llamarla primero y quedarse como `authority`. En devnet es aceptable (se llama de inmediato). Para mainnet, la instrucción debe exigir que firme la *autoridad de actualización* del programa.
+- La autoridad de actualización firma como pagador. Se valida la PDA ProgramData del programa y se rechaza la autoridad nula.
 
 ### 3.2 `create_market(market_id, locks_at, observe_at, spec_hash)`
 
@@ -253,7 +253,7 @@ Esto es lo que **debe coincidir** para que el backend y el programa se entiendan
 
 **Prueba de compatibilidad:** para un `programId` y un `market_id` fijos, la dirección de la PDA debe ser la misma en Rust y en TypeScript. Es el nuevo valor de referencia compartido.
 
-**Cambio pendiente en TypeScript:** `MarketSchema` acepta fracciones de segundo en las fechas; el programa usa segundos enteros. Hay que decidir si el esquema las rechaza o si el backend las redondea (hacia abajo para `locks_at`).
+Las fechas de MarketSchema se validan en segundos enteros UTC según el ADR 0005.
 
 ---
 
