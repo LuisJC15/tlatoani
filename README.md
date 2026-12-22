@@ -41,16 +41,28 @@ Anchor `agent_registry`.
     pnpm typecheck
     pnpm test:db-schema
 
-Para el programa se usa Rust 1.89.0 y Agave 3.1.10. LiteSVM incorpora el
-binario SBF al compilar las pruebas. Hay que reconstruirlo tras editar el programa.
+### Programa Solana y pruebas locales
 
     cd chain
-    cargo fmt --all -- --check
-    cargo build-sbf --tools-version v1.52 -- --locked
-    cargo clippy --workspace --all-targets --locked -- -D warnings
-    cargo test --workspace --locked
+    ./scripts/test.sh
 
-`anchor build` también genera la IDL. El ejemplo `initialize_config` recibe
+Este comando ejecuta el mismo flujo que la CI. Rust 1.100.1 se selecciona
+mediante rustup. El script de compilación usa platform-tools v1.57 de Anza
+y genera un ELF sBPF v3. Requiere Bash, curl, shasum, tar y Python 3.
+Si falta el compilador en Linux x86_64 o macOS ARM64, se descarga y se
+comprueba su SHA-256. Para otra instalación define `SBF_TOOLS_DIR` con la
+ruta que contiene `rust/`, `llvm/` y `version.md`.
+
+Para compilar sin ejecutar las pruebas usa `./scripts/build-sbpf-v3.sh`.
+El artefacto queda en `chain/target/deploy/tlatoani_arena.so` desde la raíz
+del repositorio. No se genera ninguna clave ni se envían transacciones.
+
+LiteSVM 0.18.4 tiene su propio espacio de trabajo en `chain/simulator`
+para aislar sus dependencias de las del programa. Ejecutar solo `cargo test`
+en `chain` omite las pruebas de integración. Si regeneras la IDL con Anchor,
+vuelve a ejecutar `./scripts/test.sh` antes de usar el binario.
+
+El ejemplo `initialize_config` recibe
 la ruta del firmante y un blockhash reciente. Produce una transacción firmada
 en base64 para asignar a ese firmante la autoridad de la Arena. No la envía.
 La salida puede transmitirse mientras esté vigente y debe mantenerse privada.

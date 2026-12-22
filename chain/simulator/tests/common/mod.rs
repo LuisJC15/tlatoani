@@ -28,8 +28,8 @@ pub const OBSERVACION: i64 = AHORA + 7_200; // dentro de dos horas
 pub fn setup() -> (LiteSVM, Keypair) {
     let mut svm = LiteSVM::new();
     let bytes = include_bytes!(concat!(
-        env!("CARGO_TARGET_TMPDIR"),
-        "/../deploy/tlatoani_arena.so"
+        env!("CARGO_MANIFEST_DIR"),
+        "/../target/deploy/tlatoani_arena.so"
     ));
     svm.add_program(tlatoani_arena::id(), bytes).unwrap();
     set_time(&mut svm, AHORA);
