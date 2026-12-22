@@ -329,6 +329,7 @@ dependencies = [
  "base64 0.22.1",
  "bincode",
  "litesvm",
+ "serde_json",
  "solana-keypair",
  "solana-message",
  "solana-signer",

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { canonicalize } from "./canonical";
-import { PredictionPayloadSchema, type PredictionPayload } from "./prediction";
+import { canonicalize } from "./canonical.ts";
+import { PredictionPayloadSchema, type PredictionPayload } from "./prediction.ts";
 
 const DOMAIN = "TLATOANI/PRED/v1";
 

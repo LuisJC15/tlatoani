@@ -1,40 +1,6 @@
 mod common;
 
-use {
-    anchor_lang::{
-        prelude::Pubkey, solana_program::instruction::Instruction, InstructionData, ToAccountMetas,
-    },
-    common::*,
-    litesvm::LiteSVM,
-    solana_keypair::Keypair,
-    solana_signer::Signer,
-};
-
-fn revise_prediction_ix(
-    authority: &Pubkey,
-    agent: &Pubkey,
-    market_id: [u8; 16],
-    commitment_hash: [u8; 32],
-    revision: u32,
-) -> Instruction {
-    let market = market_pda(market_id);
-    Instruction::new_with_bytes(
-        tlatoani_arena::id(),
-        &tlatoani_arena::instruction::RevisePrediction {
-            commitment_hash,
-            revision,
-        }
-        .data(),
-        tlatoani_arena::accounts::RevisePrediction {
-            authority: *authority,
-            agent: *agent,
-            config: config_pda(),
-            market,
-            commitment: commitment_pda(&market, agent),
-        }
-        .to_account_metas(None),
-    )
-}
+use {common::*, litesvm::LiteSVM, solana_keypair::Keypair, solana_signer::Signer};
 
 /// Un simulador con un mercado y un compromiso inicial (revisión 1, hora AHORA).
 fn setup_con_compromiso() -> (LiteSVM, Keypair, Keypair) {

@@ -8,6 +8,7 @@ edition = "2021"
 publish = false
 
 [dev-dependencies]
+serde_json = "1"
 tlatoani_arena = { path = "../programs/tlatoani_arena" }
 anchor-lang = "=1.2.2"
 bincode = "1.3"

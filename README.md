@@ -20,6 +20,7 @@ Las pruebas locales no acreditan un despliegue.
 
     chain/              programa Anchor y pruebas de integración LiteSVM
     packages/
+      arena-client/     cuentas, PDA e instrucciones de Solana para Node.js
       protocol-types/   esquemas (zod), hashes, compromiso de predicciones, scoring
     docs/
       decisions/        registro de decisiones técnicas
@@ -40,6 +41,15 @@ Anchor `agent_registry`.
     pnpm test
     pnpm typecheck
     pnpm test:db-schema
+
+### Cliente TypeScript
+
+Desde la raíz, consulta la configuración finalizada de devnet sin wallet.
+
+    pnpm --filter @tlatoani/arena-client check:devnet
+
+El [cliente de Arena](packages/arena-client/README.md) también deriva las PDA y
+prepara las instrucciones de mercado, compromiso y revisión.
 
 ### Programa Solana y pruebas locales
 
