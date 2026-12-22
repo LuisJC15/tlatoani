@@ -34,3 +34,24 @@ pub struct Commitment {
     pub last_committed_at: i64,
     pub bump: u8,
 }
+
+#[event]
+pub struct PredictionCommitted {
+    pub market: Pubkey,
+    pub agent: Pubkey,
+    pub revision: u32,
+    pub commitment: [u8; 32],
+    pub committed_at: i64,
+}
+
+impl Commitment {
+    pub fn emit_committed(&self) {
+        emit!(PredictionCommitted {
+            market: self.market,
+            agent: self.agent,
+            revision: self.revision,
+            commitment: self.commitment,
+            committed_at: self.last_committed_at,
+        });
+    }
+}

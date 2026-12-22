@@ -4054,6 +4054,7 @@ name = "tlatoani_arena"
 version = "0.1.0"
 dependencies = [
  "anchor-lang",
+ "base64 0.22.1",
  "litesvm",
  "solana-keypair",
  "solana-message",
