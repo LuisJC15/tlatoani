@@ -29,7 +29,16 @@ importers:
       '@solana/instructions':
         specifier: 8.7.0
         version: 8.7.0(typescript@7.0.2)
+      '@solana/keys':
+        specifier: 8.7.0
+        version: 8.7.0(typescript@7.0.2)
       '@solana/rpc':
+        specifier: 8.7.0
+        version: 8.7.0(typescript@7.0.2)
+      '@solana/transaction-messages':
+        specifier: 8.7.0
+        version: 8.7.0(typescript@7.0.2)
+      '@solana/transactions':
         specifier: 8.7.0
         version: 8.7.0(typescript@7.0.2)
       '@tlatoani/protocol-types':

@@ -72,12 +72,17 @@ export function createArenaClient(read: AccountReader) {
   };
 }
 
-export async function createDevnetClient(endpoint = "https://api.devnet.solana.com") {
+export async function checkedDevnetRpc(endpoint = "https://api.devnet.solana.com") {
   const rpc = createSolanaRpc(endpoint);
   const genesis = await rpc.getGenesisHash().send({ abortSignal: AbortSignal.timeout(15000) });
   if (genesis !== "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG") {
     throw new Error("El RPC no corresponde a Solana devnet");
   }
+  return rpc;
+}
+
+export async function createDevnetClient(endpoint?: string) {
+  const rpc = await checkedDevnetRpc(endpoint);
   return createArenaClient(async key => {
     const { value } = await rpc.getAccountInfo(key, { encoding: "base64", commitment: "finalized" })
       .send({ abortSignal: AbortSignal.timeout(15000) });

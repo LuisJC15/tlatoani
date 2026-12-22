@@ -14,7 +14,10 @@
   "dependencies": {
     "@solana/addresses": "8.7.0",
     "@solana/instructions": "8.7.0",
+    "@solana/keys": "8.7.0",
     "@solana/rpc": "8.7.0",
+    "@solana/transaction-messages": "8.7.0",
+    "@solana/transactions": "8.7.0",
     "@tlatoani/protocol-types": "workspace:*"
   }
 }
