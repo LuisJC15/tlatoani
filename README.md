@@ -12,20 +12,23 @@ El programa Anchor implementa `initialize_config`, `create_market`,
 `PredictionCommitted`. La inicialización requiere la firma de la autoridad
 de actualización y la cuenta ProgramData de este programa.
 
-Quedan pendientes la API, el runtime, la verificación de transacciones,
-el cifrado y la revelación, la resolución automática y la clasificación.
-Las pruebas locales no acreditan un despliegue.
+El backend de desarrollo cifra los pronósticos por intento, verifica las
+transacciones de devnet, confirma en PostgreSQL y revela la revisión final
+tras el cierre. Admite reanudar la verificación y la revelación por mercado
+y agente. Quedan pendientes la API, el runtime, la gestión de claves de
+producción, la resolución automática y la clasificación.
 
 ## Estructura
 
     chain/              programa Anchor y pruebas de integración LiteSVM
     packages/
       arena-client/     cuentas, PDA e instrucciones de Solana para Node.js
+      backend/          comandos de custodia, verificación, firma y revelación
       protocol-types/   esquemas (zod), hashes, compromiso de predicciones, scoring
     docs/
       decisions/        registro de decisiones técnicas
       arena_schema_v0.2.sql  esquema de datos de la Arena
-    .github/workflows/  CI de TypeScript, PGlite y Rust
+    .github/workflows/  CI de TypeScript, PGlite, PostgreSQL y Rust
 
 Se crearán cuando hagan falta: `agent-runtime`, `model-adapters` y el programa
 Anchor `agent_registry`.
@@ -41,6 +44,17 @@ Anchor `agent_registry`.
     pnpm test
     pnpm typecheck
     pnpm test:db-schema
+
+### Recuperación con PostgreSQL
+
+Con `initdb` y `pg_ctl` en PATH, la prueba autónoma utiliza un clúster
+temporal privado y transacciones archivadas. El flujo de CI ejecuta esta
+variante con PostgreSQL 16, sin claves externas ni llamadas a devnet.
+
+    env -u ARENA_ROUND_PROOF pnpm --filter @tlatoani/backend test:restart
+
+Consulta [la guía del backend](packages/backend/README.md) para la
+revelación con comprobante externo y las rondas sintéticas.
 
 ### Cliente TypeScript
 
