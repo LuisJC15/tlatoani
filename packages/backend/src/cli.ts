@@ -2,6 +2,7 @@ import { createPrivateKey, createPublicKey } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "pg";
+import { latestAttempt } from "./resume.ts";
 import { verifyPrediction } from "./verify.ts";
 import { storePrediction } from "./custody.ts";
 import { revealPrediction } from "./reveal.ts";
@@ -26,11 +27,12 @@ function loadPrivateKey(keyId: string) {
 }
 
 const roles = { verify: "arena_chain", store: "arena_app", reveal: "arena_revealer" } as const;
-const [, , command, id] = process.argv;
+const [, , command, target, market, agent] = process.argv;
+const latest = target === "--latest";
 async function main() {
-  if (!command || !Object.hasOwn(roles,command) || process.argv.length !== (command === "store" ? 3 : 4)
+  if (!command || !Object.hasOwn(roles,command) || process.argv.length !== (command === "store" ? 3 : latest ? 6 : 4)
       || !process.env.PGHOST || !process.env.PGUSER || !process.env.PGDATABASE) {
-    throw new Error("Indica operación, PGHOST, PGUSER, PGDATABASE y UUID salvo para store");
+    throw new Error("Indica operación, PGHOST, PGUSER, PGDATABASE y UUID del intento o --latest <mercado> <agente> salvo para store");
   }
   const role = roles[command as keyof typeof roles];
   const db = new Client({ connectionTimeoutMillis: 5000, statement_timeout: 10000 });
@@ -50,10 +52,12 @@ async function main() {
       if (!key.startsWith("-----BEGIN PUBLIC KEY-----")) throw new Error("Falta clave pública");
       return await storePrediction(db, JSON.parse(readFileSync(0,"utf8")), createPublicKey(key));
     }
+    if (command !== "verify" && command !== "reveal") throw new Error("Operación inválida");
+    const id = latest ? await latestAttempt(db, market!, agent!, command) : target!;
     if (command === "reveal") {
-      return await revealPrediction(db, id!, loadPrivateKey);
+      return await revealPrediction(db, id, loadPrivateKey);
     }
-    return await verifyPrediction(db, id!);
+    return await verifyPrediction(db, id);
   } finally {
     await db.end();
   }

@@ -1,6 +1,7 @@
 // Prueba optativa con PostgreSQL efímero y lecturas públicas de devnet.
 import { generateKeyPairSync, createHash, randomUUID } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { recoveryExercise } from "./restart.mjs";
+import { renameSync, writeFileSync } from "node:fs";
 import { seal } from "../src/custody.ts";
 import { computeCommitment, canonicalJson } from "@tlatoani/protocol-types";
 import assert from "node:assert/strict";
@@ -21,8 +22,10 @@ const cli = async (id, user = env.PGUSER) => {
   });
   return JSON.parse(stdout);
 };
-const db = new Client({ host, port: 55432, user: "postgres", database: "postgres" });
+let db = new Client({ host, port: 55432, user: "postgres", database: "postgres" });
 const { market: m, agentId, agentKey, agentConfig, configHash, hashes } = round;
+const recovery = process.argv.includes("--restart") ? recoveryExercise(env,m.id,agentId) : null;
+if (recovery) env.NODE_OPTIONS = "--import=./scripts/archived-rpc.mjs";
 const pda = "8YqTWiRZqxKRe5RDo9FswuFSg1UsyZYqi9gcMTHtYPHy";
 
 const proof = process.env.ARENA_ROUND_PROOF
@@ -119,12 +122,21 @@ async function replay() {
   }
   // El sembrador marca el caso inválido como fallido tras verificar que el CLI lo dejó pendiente.
   const bad = await insert(2,first);
-  await assert.rejects(cli(bad), /Mensaje distinto/);
+  await assert.rejects(recovery ? recovery.verify() : cli(bad), /Mensaje distinto/);
   assert.deepEqual((await db.query("SELECT commit_status,commit_slot,committed_at FROM predictions WHERE id=$1",[bad])).rows,
     [{commit_status:"pending",commit_slot:null,committed_at:null}]);
   await db.query("SELECT fail_prediction($1)",[bad]);
   const two = await insert(2,second);
-  const result = await cli(two);
+  if (recovery) {
+    db = await recovery.interrupt(db);
+    const pending = await db.query(`SELECT id,commit_tx,commit_slot,committed_at FROM predictions
+      WHERE market_id=$1 AND agent_id=$2 AND commit_status='pending'`,[m.id,agentId]);
+    assert.deepEqual(pending.rows,[{id:two,commit_tx:second.signature,commit_slot:null,committed_at:null}]);
+    await assert.rejects(recovery.reveal(),error => error.stderr.includes("rechazada") &&
+      !error.stderr.includes("reveal_key_requested"));
+    console.log("OK reinicio 1, proceso interrumpido antes del COMMIT, firma conservada y pendiente");
+  }
+  const result = recovery ? await recovery.verify() : await cli(two);
   assert.deepEqual(await cli(two),result);
   console.log(result);
   const saved = await db.query(`SELECT revision,commit_tx,commit_slot,committed_at FROM predictions
@@ -133,20 +145,35 @@ async function replay() {
     revision:i+1,commit_tx:t.signature,commit_slot:String(t.slot),committed_at:new Date(t.blockTime*1000),
   })));
   assert.deepEqual((await db.query("SELECT id FROM final_predictions")).rows,[{id:two}]);
-  console.log("OK PostgreSQL + devnet");
-  if (!proof) return;
+  console.log(recovery ? "OK PostgreSQL + evidencia archivada sin red" : "OK PostgreSQL + devnet");
+  if (!proof) {
+    console.log("Sin comprobante externo. Se omite la prueba de apertura");
+    return;
+  }
   await db.query("RESET search_path");
   await assert.rejects(reveal(one),/rechazada/);
   await assert.rejects(db.query(`INSERT INTO prediction_reveals(prediction_id,payload_canonical,payload,salt)
     VALUES($1,$2,$3,$4)`,[one,canonicalJson(proof.first.payload),proof.first.payload,
       Buffer.from(proof.first.salt,"hex")]), /obsoleta/);
-  rmSync(privatePath);
-  await assert.rejects(reveal(two), /reveal_key_requested/);
+  renameSync(privatePath,privatePath+".offline");
+  await assert.rejects(recovery ? recovery.reveal() : reveal(two), /reveal_key_requested/);
   assert.equal((await db.query("SELECT 1 FROM prediction_reveals")).rowCount,0);
-  writeFileSync(privatePath,privateKey.export({type:"pkcs8",format:"pem"}),{mode:0o600});
-  const [left,right] = await Promise.all([reveal(two),reveal(two)]);
+  renameSync(privatePath+".offline",privatePath);
+  const [left,right] = await Promise.all([recovery ? recovery.reveal() : reveal(two),reveal(two)]);
   assert.deepEqual(left,right);
-  assert.deepEqual(await reveal(two),left);
+  if (recovery) {
+    const state = async () => (await db.query(`SELECT p.id,p.revision,p.commit_status,p.commit_tx,
+        p.commit_slot,p.committed_at::text,p.commitment,s.key_id,sha256(s.sealed) AS fingerprint,r.revealed_at::text
+      FROM predictions p JOIN prediction_secrets s ON s.prediction_id=p.id
+      LEFT JOIN prediction_reveals r ON r.prediction_id=p.id WHERE p.market_id=$1 ORDER BY p.id`,[m.id])).rows;
+    const before = await state();
+    assert.equal(before.length,3); // dos confirmaciones y un intento fallido de la prueba
+    db = await recovery.restart(db);
+    assert.deepEqual(await recovery.verify(),result);
+    assert.deepEqual(await recovery.reveal(),left);
+    assert.ok(JSON.stringify(await state()) === JSON.stringify(before));
+    console.log("OK reinicio 2, firmas, slots, tiempos, cifrados y apertura conservados");
+  } else assert.deepEqual(await reveal(two),left);
   const revealed = await db.query("SELECT prediction_id,payload,salt FROM prediction_reveals");
   assert.equal(revealed.rowCount,1);
   const [record] = revealed.rows;

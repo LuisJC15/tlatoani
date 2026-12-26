@@ -128,3 +128,44 @@ y se compara su compromiso con Solana. Las claves de agente y custodia son
 efímeras. La base se elimina al terminar incluso ante error. Conserva la
 salida pública para diagnóstico. No se puede reanudar una ejecución
 interrumpida con esta base temporal. El ejercicio no resuelve ni puntúa.
+
+## Recuperar un intento tras reiniciar
+
+Cuando el proceso perdió el UUID del intento, cada servicio puede localizarlo
+mediante los UUID del mercado y del agente. Configura el login de arena_chain
+para el primer comando y el de arena_revealer para el segundo.
+
+```sh
+pnpm --filter @tlatoani/backend verify --latest "$MARKET_ID" "$AGENT_ID"
+pnpm --filter @tlatoani/backend reveal --latest "$MARKET_ID" "$AGENT_ID"
+```
+
+Se selecciona la revisión más alta entre los intentos pendientes y confirmados.
+El verificador usa la firma persistida. No genera una predicción ni envía
+transacciones. Si falta la firma o el RPC no la reconoce, investiga el estado
+antes de reintentar. El revelador se detiene si queda una revisión pendiente
+y vuelve a comprobar el cierre y la evidencia incluso al repetir la apertura.
+La recuperación requiere que sobrevivan PostgreSQL y el archivo de la clave
+correspondiente a key_id. No requiere la clave de firma del agente.
+
+### Prueba de reinicio sin red
+
+Con initdb y pg_ctl en PATH, desde la raíz del repositorio, ejecuta
+`pnpm --filter @tlatoani/backend test:restart`. Esta variante precarga solo en
+los procesos de prueba un transporte local con mensajes firmados y cuentas de
+la ronda 001. La finalidad y el reloj se simulan. Se bloquea el UPDATE dentro
+de la transacción, se termina su proceso antes del COMMIT y se reinicia el
+clúster privado conservando sus archivos. Un proceso nuevo concilia la firma.
+
+Para incluir la apertura y el segundo reinicio configura ARENA_ROUND_PROOF
+con la ruta del comprobante sintético cerrado de la sesión 006 fuera de Git.
+La prueba retira y restaura el mismo PEM temporal, ejecuta aperturas
+concurrentes, reinicia y compara estado, firmas, tiempos y huellas del cifrado.
+Sin el comprobante, el comando anuncia que omite la apertura. La destrucción
+final del clúster y del PEM es deliberada. La ronda efímera de la sesión 009
+no conserva su directorio al salir.
+
+El adaptador de archivos es para desarrollo. Antes de producción faltan un
+gestor externo con aislamiento por servicio, auditoría duradera, rotación y
+revocación, pruebas de restauración conjunta de claves y copias cifradas de
+PostgreSQL, y conciliación de firmas reservadas que nunca llegaron a la red.
