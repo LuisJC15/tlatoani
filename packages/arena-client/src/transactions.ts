@@ -1,5 +1,6 @@
 import type { webcrypto } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { verifySignature } from "@solana/keys";
 import { getAddressFromPublicKey } from "@solana/addresses";
 import {
   appendTransactionMessageInstruction, createTransactionMessage,
@@ -50,19 +51,28 @@ export async function prepareDevnetTransaction(authority: webcrypto.CryptoKeyPai
   const message = setTransactionMessageFeePayer(payer, createTransactionMessage({ version: 0 }));
   const timed = setTransactionMessageLifetimeUsingBlockhash(lifetime, message);
   const unsigned = compileTransaction(appendTransactionMessageInstruction(instruction, timed));
-  const signed = await signTransaction(signers, unsigned);
-  const signature = getSignatureFromTransaction(signed);
-  const wire = getBase64EncodedWireTransaction(signed);
-  const { value } = await rpc.simulateTransaction(wire, {
-    encoding: "base64", commitment: "confirmed", sigVerify: true,
+  // Una simulación firmada entregaría al RPC una transacción transmisible antes
+  // de reservar la firma en PostgreSQL. Conservamos el mensaje y simulamos con ceros.
+  const { value } = await rpc.simulateTransaction(getBase64EncodedWireTransaction(unsigned), {
+    encoding: "base64", commitment: "confirmed", sigVerify: false,
   }).send(timeout());
   if (value.err) {
     throw new Error("La simulación de Arena fue rechazada", { cause: value.err });
   }
 
+  const signed = await signTransaction(signers, unsigned);
+  for (const { publicKey } of signers) {
+    const sig = signed.signatures[await getAddressFromPublicKey(publicKey)];
+    if (!sig || !await verifySignature(publicKey, sig, signed.messageBytes)) {
+      throw new Error("Firma local de Arena inválida");
+    }
+  }
+  const signature = getSignatureFromTransaction(signed);
+  const wire = getBase64EncodedWireTransaction(signed);
+
   async function submit() {
     const received = await rpc.sendTransaction(wire, {
-      encoding: "base64", preflightCommitment: "confirmed", maxRetries: 3n,
+      encoding: "base64", preflightCommitment: "confirmed", skipPreflight: false, maxRetries: 3n,
     }).send(timeout());
     if (received !== signature) throw new Error("El RPC devolvió una firma inesperada");
     const deadline = Date.now() + 90000;

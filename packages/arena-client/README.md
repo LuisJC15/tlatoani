@@ -49,8 +49,8 @@ Las instrucciones de predicción reciben únicamente el compromiso calculado.
 ## Firmar y simular en devnet
 
 `prepareDevnetTransaction` acepta la clave de autoridad como `CryptoKeyPair`
-y una acción de Arena. Verifica el génesis de devnet, firma con un blockhash
-reciente y simula con verificación de firmas en el RPC público de devnet.
+y una acción de Arena. Verifica el génesis de devnet, simula el mensaje sin firmas
+y comprueba localmente cada firma antes de habilitar el envío.
 
 ```ts
 import { prepareDevnetTransaction } from "@tlatoani/arena-client";
@@ -64,11 +64,11 @@ console.log(tx.signature, tx.unitsConsumed);
 
 Para crear usa `{ kind: "create", market }`. Para revisar usa `kind: "revise"`
 y añade `revision`. La autoridad paga y el agente firma con una clave distinta.
-El envío explícito reutiliza los bytes simulados y espera la finalidad.
+El envío explícito reutiliza el mensaje simulado y espera la finalidad.
 Conserva la firma antes del envío. Si el RPC pierde la respuesta, consulta
 la firma y la cuenta antes de generar otra transacción. Un timeout deja el
-resultado pendiente. La simulación entrega al RPC una transacción firmada
-que se puede transmitir mientras siga vigente.
+resultado pendiente. Solo `sendAndConfirm` entrega al RPC la transacción firmada,
+con la comprobación previa de Solana habilitada.
 
 ## Ronda sintética opcional
 
@@ -83,8 +83,8 @@ node scripts/round-devnet.ts --send-devnet "$HOME/.config/solana/tlatoani-devnet
 El script genera una clave efímera de agente y dos pronósticos sintéticos.
 Comprueba los estados finalizados y espera al cierre. Simula una revisión
 tardía, exige el error MarketLocked y vuelve a verificar la cuenta. Escribe
-el progreso en stderr y la evidencia JSON en stdout tras el cierre, incluidos
-los datos sintéticos y sus sales. No se almacenan claves del agente. Si se
+el progreso en stderr y la evidencia JSON en stdout tras el cierre, sin datos privados ni sales.
+No se almacenan claves del agente. Si se
 interrumpe antes del cierre, se pierden la clave y los datos para revelar.
 Este ejercicio queda fuera de la CI y no calcula resultados ni puntuaciones.
 
