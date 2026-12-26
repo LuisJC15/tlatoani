@@ -3,7 +3,7 @@ import { ARENA_PROGRAM } from "./addresses.ts";
 import { verifyDevnetPrediction } from "./verification.ts";
 import fixture from "./devnet.test.json" with { type: "json" };
 
-const rpc = vi.hoisted(() => ({ getGenesisHash: vi.fn(), getTransaction: vi.fn(), getAccountInfo: vi.fn() }));
+const rpc = vi.hoisted(() => ({ getGenesisHash: vi.fn(), getTransaction: vi.fn(), getMultipleAccounts: vi.fn() }));
 vi.mock("@solana/rpc", () => ({ createSolanaRpc: () => rpc }));
 const response = (data: unknown) => ({ send: async () => data });
 const first = fixture.transactions[0]!;
@@ -25,10 +25,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   rpc.getGenesisHash.mockReturnValue(response("EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"));
   rpc.getTransaction.mockReturnValue(response(receipt()));
-  rpc.getAccountInfo.mockImplementation((key: keyof typeof fixture.accounts) => {
-    const bytes = fixture.accounts[key];
-    return response({ value: bytes ? { data: [bytes,"base64"], owner: ARENA_PROGRAM, executable: false } : null });
-  });
+  rpc.getMultipleAccounts.mockReturnValue(clock(input.locksAt));
 });
 
 it("valida la primera firma aunque la PDA ya tenga la revisión 2", async () => {
@@ -64,4 +61,30 @@ it("verifica la segunda firma aun si el pagador y el mensaje coinciden", async (
   bytes[65] = bytes[65]! ^ 1;
   rpc.getTransaction.mockReturnValue(response({ ...receipt(), transaction: [bytes.toString("base64"),"base64"] }));
   await expect(verifyDevnetPrediction(input)).rejects.toThrow("Firma inválida");
+});
+
+function clock(time: bigint) {
+  const data = Buffer.alloc(40);
+  data.writeBigUInt64LE(536013000n);
+  data.writeBigInt64LE(time,32);
+  return response({context:{slot:536013000n},value:[
+    ...Object.values(fixture.accounts).map(bytes => ({
+      data:[bytes,"base64"],owner:ARENA_PROGRAM,executable:false,
+    })),
+    { owner:"Sysvar1111111111111111111111111111111111111",executable:false,
+    data:[data.toString("base64"),"base64"],
+  }]});
+}
+
+it("impide revelar antes del cierre finalizado aunque PostgreSQL esté adelantado", async () => {
+  rpc.getMultipleAccounts.mockReturnValueOnce(clock(input.locksAt-1n));
+  await expect(verifyDevnetPrediction(input,true)).rejects.toThrow("Cierre");
+  expect(rpc.getMultipleAccounts).toHaveBeenCalledOnce();
+});
+
+it("una revisión histórica verificable no se puede revelar si la PDA ya avanzó", async () => {
+  rpc.getMultipleAccounts.mockReturnValueOnce(clock(input.locksAt));
+  await expect(verifyDevnetPrediction(input,true)).rejects.toThrow("Estado");
+  expect(rpc.getMultipleAccounts).toHaveBeenCalledWith(expect.arrayContaining([input.marketPda]),
+    expect.objectContaining({ minContextSlot:536012242n,commitment:"finalized" }));
 });

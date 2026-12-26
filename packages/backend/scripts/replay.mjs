@@ -1,4 +1,8 @@
 // Prueba optativa con PostgreSQL efímero y lecturas públicas de devnet.
+import { generateKeyPairSync, createHash, randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { seal } from "../src/custody.ts";
+import { computeCommitment, canonicalJson } from "@tlatoani/protocol-types";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -12,7 +16,7 @@ const data = host + "/data";
 const env = { PATH: process.env.PATH, PGHOST: host, PGDATABASE: "postgres",
   PGPORT: "55432", PGUSER: "verifier" };
 const cli = async (id, user = env.PGUSER) => {
-  const { stdout } = await promisify(execFile)(process.execPath, ["src/cli.ts", id], {
+  const { stdout } = await promisify(execFile)(process.execPath, ["src/cli.ts", "verify", id], {
     env: { ...env, PGUSER: user }, timeout: 75000,
   });
   return JSON.parse(stdout);
@@ -21,10 +25,50 @@ const db = new Client({ host, port: 55432, user: "postgres", database: "postgres
 const { market: m, agentId, agentKey, agentConfig, configHash, hashes } = round;
 const pda = "8YqTWiRZqxKRe5RDo9FswuFSg1UsyZYqi9gcMTHtYPHy";
 
+const proof = process.env.ARENA_ROUND_PROOF
+  ? JSON.parse(readFileSync(process.env.ARENA_ROUND_PROOF, "utf8")) : null;
+const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 3072 });
+const keyId = createHash("sha256").update(publicKey.export({type:"spki",format:"der"})).digest("hex");
+const privatePath = host + "/" + keyId + ".pem";
+const reveal = async id => {
+  const { stdout } = await promisify(execFile)(process.execPath, ["src/cli.ts","reveal",id], {
+    env: { ...env, PGUSER:"opener", ARENA_KEY_DIR:host }, timeout:75000,
+  });
+  return JSON.parse(stdout);
+};
+
+async function testStore() {
+  writeFileSync(host+"/public.pem",publicKey.export({type:"spki",format:"pem"}));
+  const market = randomUUID();
+  await db.query(`INSERT INTO markets(id,season_id,question,category,opens_at,locks_at,observe_at,
+    resolves_at,resolution_spec,spec_hash,status,onchain_pda)
+    SELECT $1,season_id,question,category,now()-interval '1 hour',now()+interval '1 hour',
+      now()+interval '2 hours',now()+interval '3 hours',
+      jsonb_build_object('observe_at',now()+interval '2 hours'),spec_hash,'open','local-only'
+    FROM markets WHERE id=$2`,[market,m.id]);
+  const input = JSON.stringify({v:1,agent_id:agentId,agent_version:1,config_hash:configHash,
+    market_id:market,revision:1,p_yes_bps:5300,rationale:"Prueba local de custodia"});
+  const store = () => JSON.parse(execFileSync(process.execPath,["src/cli.ts","store"], {
+    env:{...env,PGUSER:"writer",ARENA_PUBLIC_KEY:host+"/public.pem"},input,encoding:"utf8",stdio:"pipe",
+  }));
+  const stored = store();
+  assert.throws(store,/rechazada/);
+  const { rows } = await db.query(`SELECT s.sealed, s.key_id, encode(p.commitment,'hex') AS hash
+    FROM prediction_secrets s JOIN predictions p ON p.id=s.prediction_id WHERE p.market_id=$1`,[market]);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].key_id,keyId);
+  assert.equal(rows[0].hash,stored.commitment);
+  assert.ok(!rows[0].sealed.includes("Prueba local"));
+  await assert.rejects(reveal(stored.id),/rechazada/);
+  console.log("OK store, intento duplicado y rechazo pendiente");
+}
+
 async function replay() {
   await db.connect();
   await db.query(readFileSync(new URL("../../../docs/arena_schema_v0.2.sql", import.meta.url), "utf8"));
   await db.query("CREATE ROLE verifier LOGIN NOINHERIT; GRANT arena_chain TO verifier");
+  await db.query(`CREATE ROLE writer LOGIN NOINHERIT; GRANT arena_app TO writer;
+    CREATE ROLE opener LOGIN NOINHERIT; GRANT arena_revealer TO opener`);
   await db.query(`WITH owner AS (INSERT INTO users(email) VALUES ('test@example.invalid') RETURNING id)
     INSERT INTO agents(id,owner_id,name,onchain_pubkey) SELECT $1,id,'test',$2 FROM owner`,
     [agentId, agentKey]);
@@ -38,6 +82,7 @@ async function replay() {
     [m.id,m.season_id,m.question,m.category,m.opens_at,m.locks_at,m.resolution_spec.observe_at,
       m.resolves_at,m.resolution_spec,m.spec_hash,pda]);
 
+  await testStore();
   // Solo el sembrador reproduce la hora histórica. Se mantienen los triggers del DDL.
   await db.query(`CREATE SCHEMA replay;
     CREATE FUNCTION replay.now() RETURNS timestamptz LANGUAGE sql AS
@@ -48,6 +93,13 @@ async function replay() {
       (agent_id,agent_version_id,market_id,revision,commitment,commit_tx)
       SELECT agent_id,id,$1,$2,decode($3,'hex'),$4 FROM agent_versions RETURNING id`,
       [m.id,revision,hashes[revision-1],receipt.signature]);
+    if (proof) {
+      const {payload,salt} = revision === 1 ? proof.first : proof.second;
+      const envelope = seal(row.id,payload,Buffer.from(salt,"hex"),publicKey);
+      assert.ok(envelope.commitment === hashes[revision-1]);
+      await db.query("INSERT INTO prediction_secrets(prediction_id,key_id,sealed) VALUES ($1,$2,$3)",
+        [row.id,envelope.keyId,envelope.sealed]);
+    }
     return row.id;
   }
   const [first,second] = fixture.transactions;
@@ -58,6 +110,13 @@ async function replay() {
   assert.deepEqual(a,b);
   assert.equal(a.slot,String(first.slot));
   console.log(a);
+  if (proof) {
+    writeFileSync(privatePath,privateKey.export({type:"pkcs8",format:"pem"}),{mode:0o600});
+    // PostgreSQL solo conoce la primera, pero la PDA ya registra la segunda.
+    await assert.rejects(reveal(one), error =>
+      error.stderr.includes("rechazada") && !error.stderr.includes("reveal_key_requested"));
+    assert.equal((await db.query("SELECT 1 FROM prediction_reveals")).rowCount,0);
+  }
   // El sembrador marca el caso inválido como fallido tras verificar que el CLI lo dejó pendiente.
   const bad = await insert(2,first);
   await assert.rejects(cli(bad), /Mensaje distinto/);
@@ -75,10 +134,29 @@ async function replay() {
   })));
   assert.deepEqual((await db.query("SELECT id FROM final_predictions")).rows,[{id:two}]);
   console.log("OK PostgreSQL + devnet");
+  if (!proof) return;
+  await db.query("RESET search_path");
+  await assert.rejects(reveal(one),/rechazada/);
+  await assert.rejects(db.query(`INSERT INTO prediction_reveals(prediction_id,payload_canonical,payload,salt)
+    VALUES($1,$2,$3,$4)`,[one,canonicalJson(proof.first.payload),proof.first.payload,
+      Buffer.from(proof.first.salt,"hex")]), /obsoleta/);
+  rmSync(privatePath);
+  await assert.rejects(reveal(two), /reveal_key_requested/);
+  assert.equal((await db.query("SELECT 1 FROM prediction_reveals")).rowCount,0);
+  writeFileSync(privatePath,privateKey.export({type:"pkcs8",format:"pem"}),{mode:0o600});
+  const [left,right] = await Promise.all([reveal(two),reveal(two)]);
+  assert.deepEqual(left,right);
+  assert.deepEqual(await reveal(two),left);
+  const revealed = await db.query("SELECT prediction_id,payload,salt FROM prediction_reveals");
+  assert.equal(revealed.rowCount,1);
+  const [record] = revealed.rows;
+  assert.equal(record.prediction_id,two);
+  assert.ok(computeCommitment(record.payload,record.salt.toString("hex")) === hashes[1]);
+  console.log("OK reveal concurrente e idempotente, solo revisión 2 y hash verificado");
 }
 
 execFileSync("initdb",["-D",data,"-U","postgres","--auth=trust","--no-locale","-E","UTF8"]);
-execFileSync("pg_ctl",["-D",data,"-l",host+"/log","-o","-k "+host+" -h '' -p 55432","start"]);
+execFileSync("pg_ctl",["-D",data,"-l",host+"/log","-o","-k "+host+" -h '' -p 55432 -c log_min_error_statement=panic -c log_parameter_max_length_on_error=0","start"]);
 try {
   await replay();
 } finally {

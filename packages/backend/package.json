@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "verify": "node src/cli.ts",
+    "verify": "node src/cli.ts verify",
+    "store": "node src/cli.ts store",
+    "reveal": "node src/cli.ts reveal",
     "test:devnet": "node scripts/replay.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

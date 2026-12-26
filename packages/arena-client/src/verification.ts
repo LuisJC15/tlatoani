@@ -6,7 +6,8 @@ import {
   setTransactionMessageLifetimeUsingBlockhash, assertIsTransactionMessageWithBlockhashLifetime,
 } from "@solana/transaction-messages";
 import { compileTransaction, getSignatureFromTransaction, getTransactionDecoder } from "@solana/transactions";
-import { checkedDevnetRpc, rpcClient } from "./accounts.ts";
+import { checkedDevnetRpc, createArenaClient } from "./accounts.ts";
+import { configPda, marketPda, commitmentPda } from "./addresses.ts";
 import { commitPredictionInstruction, revisePredictionInstruction } from "./instructions.ts";
 
 export interface PredictionEvidence {
@@ -23,7 +24,7 @@ export interface PredictionEvidence {
 }
 
 /** Solo admite el formato v0 de una acción emitido por prepareDevnetTransaction. */
-export async function verifyDevnetPrediction(input: PredictionEvidence): Promise<{
+export async function verifyDevnetPrediction(input: PredictionEvidence, requireLatest = false): Promise<{
   tx: string; slot: bigint; blockTime: bigint;
 }> {
   const tx = signature(input.tx);
@@ -47,7 +48,29 @@ export async function verifyDevnetPrediction(input: PredictionEvidence): Promise
   const original = decompileTransactionMessage(compiled);
   assertIsTransactionMessageWithBlockhashLifetime(original);
 
-  const client = rpcClient(rpc);
+  // Un solo banco finalizado para la PDA, la configuración y el reloj de Anchor.
+  const [[configKey],[marketKey],[commitKey]] = await Promise.all([
+    configPda(), marketPda(input.marketId), commitmentPda(input.marketId,agent),
+  ]);
+  const keys = [configKey,marketKey,commitKey];
+  if (requireLatest) keys.push(address("SysvarC1ock11111111111111111111111111111111"));
+  const snapshot = await rpc.getMultipleAccounts(keys, {
+    encoding: "base64", commitment: "finalized", minContextSlot: slot,
+  }).send({ abortSignal: AbortSignal.timeout(15000) });
+  if (snapshot.context.slot < slot) throw new Error("Estado anterior al compromiso");
+  if (requireLatest) {
+    const clock = snapshot.value[3];
+    const data = clock && Buffer.from(clock.data[0], "base64");
+    if (!data || clock.executable || clock.owner !== "Sysvar1111111111111111111111111111111111111"
+        || data.length !== 40 || data.readBigUInt64LE(0) !== snapshot.context.slot
+        || data.readBigInt64LE(32) < input.locksAt) {
+      throw new Error("Cierre sin confirmar en Solana");
+    }
+  }
+  const client = createArenaClient(async key => {
+    const account = snapshot.value[keys.indexOf(key)];
+    return account ? { ...account, data: Buffer.from(account.data[0],"base64") } : null;
+  });
   const [config, market, latest] = await Promise.all([
     client.getConfig(), client.getMarket(input.marketId), client.getCommitment(input.marketId, agent),
   ]);
@@ -56,7 +79,7 @@ export async function verifyDevnetPrediction(input: PredictionEvidence): Promise
     throw new Error("Configuración o mercado inconsistente");
   }
   // La PDA se sobrescribe. Para revisiones anteriores la prueba es el mensaje firmado.
-  if (!latest || latest.revision < input.revision ||
+  if (!latest || latest.revision < input.revision || (requireLatest && latest.revision !== input.revision) ||
       (latest.revision === input.revision && latest.commitmentHash !== input.commitmentHash)) {
     throw new Error("Estado de compromiso inconsistente");
   }

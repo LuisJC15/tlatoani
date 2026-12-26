@@ -30,16 +30,21 @@ const lookup = `
          AND prev.market_id = p.market_id AND prev.revision = p.revision - 1
          AND prev.commit_status = 'confirmed'))`;
 
-export async function verifyPrediction(db: Client, id: string) {
+export async function checkEvidence(db: Client, id: string, requireLatest: boolean) {
   const { rows: [row] } = await db.query<Row>(lookup, [id]);
   if (!row) throw new Error("Predicción sin evidencia verificable o sin revisión previa");
   if (computeSpecHash(row.spec) !== row.specHash) throw new Error("Especificación alterada");
   const { tx, slot, blockTime } = await verifyDevnetPrediction({
     ...row, opensAt: BigInt(row.opensAt), locksAt: BigInt(row.locksAt), observeAt: BigInt(row.observeAt),
-  });
+  }, requireLatest);
+  return { revision: row.revision, commitment: row.commitmentHash, tx, slot: slot.toString(),
+    committedAt: new Date(Number(blockTime) * 1000).toISOString() };
+}
 
+export async function verifyPrediction(db: Client, id: string) {
+  const { revision, tx, slot, committedAt } = await checkEvidence(db, id, false);
   // Sin transacción SQL abierta durante el RPC. confirm_prediction puede afectar cero filas.
-  const args = [id, tx, slot.toString(), new Date(Number(blockTime) * 1000).toISOString()];
+  const args = [id, tx, slot, committedAt];
   await db.query("BEGIN");
   try {
     await db.query("SELECT confirm_prediction($1,$2,$3,$4)", args);
@@ -48,7 +53,7 @@ export async function verifyPrediction(db: Client, id: string) {
         AND commit_slot=$3 AND committed_at=$4`, args);
     if (saved.rowCount !== 1) throw new Error("Confirmación incompatible con el estado persistido");
     await db.query("COMMIT");
-    return { id, revision: row.revision, tx, slot: slot.toString(), committedAt: args[3] };
+    return { id, revision, tx, slot, committedAt };
   } catch (error) {
     await db.query("ROLLBACK");
     throw error;
