@@ -115,7 +115,10 @@ ventana de 100 segundos son parámetros del ejercicio.
 La ronda crea un mercado sintético y coteja su cuenta finalizada antes de
 abrirlo en PostgreSQL. Usa roles separados para crear, confirmar y revelar.
 El firmante carga el compromiso desde la base por UUID y clave del agente.
-Una actualización condicional reserva la firma antes de enviar. La llamada
+La simulación usa el mensaje sin firmas. El cliente verifica las firmas
+localmente. La reserva en PostgreSQL vuelve a exigir que el agente siga
+activo, su versión sea la vigente y el mercado esté abierto antes de enviar.
+La llamada
 a submitStored requiere una conexión en autocommit. Un reintento devuelve
 la firma guardada aunque todavía esté pendiente. Solo verifyPrediction
 confirma el resultado. Si se pierde la respuesta, se consulta la firma.

@@ -2,6 +2,7 @@
 import { generateKeyPairSync, createHash, randomUUID } from "node:crypto";
 import { recoveryExercise } from "./restart.mjs";
 import { renameSync, writeFileSync } from "node:fs";
+import { reserveSignature } from "../src/submit.ts";
 import { seal } from "../src/custody.ts";
 import { computeCommitment, canonicalJson } from "@tlatoani/protocol-types";
 import assert from "node:assert/strict";
@@ -63,7 +64,23 @@ async function testStore() {
   assert.equal(rows[0].hash,stored.commitment);
   assert.ok(!rows[0].sealed.includes("Prueba local"));
   await assert.rejects(reveal(stored.id),/rechazada/);
-  console.log("OK store, intento duplicado y rechazo pendiente");
+  // La reserva debe comprobar los cambios ocurridos desde la creación del intento.
+  const writer = new Client({host,port:55432,user:"writer",database:"postgres"});
+  await writer.connect();
+  try {
+    await writer.query("SET ROLE arena_app");
+    const reserve = () => reserveSignature(writer,stored.id,"local-only");
+    await writer.query("UPDATE agents SET status='paused' WHERE id=$1",[agentId]);
+    await assert.rejects(reserve(),/no elegible/);
+    await writer.query("UPDATE agents SET status='active',current_version=2 WHERE id=$1",[agentId]);
+    await assert.rejects(reserve(),/no elegible/);
+    await writer.query("UPDATE agents SET current_version=1 WHERE id=$1",[agentId]);
+    await reserve();
+    await assert.rejects(reserve(),/concurrente/);
+  } finally {
+    await writer.end();
+  }
+  console.log("OK custodia, agente pausado, versión obsoleta y reserva única");
 }
 
 async function replay() {

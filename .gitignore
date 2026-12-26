@@ -9,3 +9,9 @@ target/
 test-ledger/
 dist/
 .DS_Store
+
+# Material local de custodia y comprobantes con sales
+*.pem
+*.key
+Ronda-*-devnet.json
+/.pnpm-store/
