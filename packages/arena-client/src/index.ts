@@ -2,3 +2,4 @@ export { ARENA_PROGRAM, commitmentPda, configPda, marketPda } from "./addresses.
 export { createArenaClient, createDevnetClient, type AccountReader } from "./accounts.ts";
 export * from "./instructions.ts";
 export * from "./transactions.ts";
+export * from "./verification.ts";

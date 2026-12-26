@@ -82,7 +82,10 @@ export async function checkedDevnetRpc(endpoint = "https://api.devnet.solana.com
 }
 
 export async function createDevnetClient(endpoint?: string) {
-  const rpc = await checkedDevnetRpc(endpoint);
+  return rpcClient(await checkedDevnetRpc(endpoint));
+}
+
+export function rpcClient(rpc: Awaited<ReturnType<typeof checkedDevnetRpc>>) {
   return createArenaClient(async key => {
     const { value } = await rpc.getAccountInfo(key, { encoding: "base64", commitment: "finalized" })
       .send({ abortSignal: AbortSignal.timeout(15000) });

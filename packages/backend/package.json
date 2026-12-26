@@ -1,0 +1,19 @@
+{
+  "name": "@tlatoani/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node src/cli.ts",
+    "test:devnet": "node scripts/replay.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tlatoani/arena-client": "workspace:*",
+    "@tlatoani/protocol-types": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}
