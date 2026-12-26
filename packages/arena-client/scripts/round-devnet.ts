@@ -120,5 +120,5 @@ assert.deepEqual(await client.getCommitment(market.id, agentKey), revised);
 console.error("MarketLocked verificado. La revisión 2 sigue intacta.");
 console.log(JSON.stringify({
   program: ARENA_PROGRAM, cluster: "devnet", market, onChain, agentKey, agentConfig,
-  first, initial, second, revised, receipts, lateRevisionSimulation: "MarketLocked",
+  initial, revised, receipts, lateRevisionSimulation: "MarketLocked",
 }, (_, value) => typeof value === "bigint" ? value.toString() : value, 2));
