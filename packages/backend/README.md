@@ -86,3 +86,45 @@ los hashes originales. El script genera claves temporales, cifra cada intento
 histórico con su sal original y ejecuta verify y reveal. Prueba store por
 separado con una sal nueva en un mercado local. Sin el comprobante externo
 se ejecutan la prueba de store y las verificaciones públicas de la sesión 007.
+
+## Ronda sintética automatizada
+
+Desde la raíz del repositorio, con initdb y pg_ctl en PATH, ejecuta primero
+la variante local. Arranca un clúster nuevo por socket privado y comprueba
+la custodia, el rechazo de duplicados y saltos, el intento de revelación
+pendiente y el cierre del mercado. No hay conexión a Solana en este modo.
+
+```sh
+pnpm --filter @tlatoani/backend round --local
+```
+
+Para lanzar una ronda nueva con SOL de prueba, asigna a ARENA_DEVNET_AUTHORITY
+la ruta de la clave de prueba de Arena. No pases su contenido. Cada ejecución
+crea cuentas y consume saldo de devnet. El comando emite eventos JSON con
+identificadores, firmas, hashes y resultados. Evita redirigirlos a Git.
+
+```sh
+pnpm --filter @tlatoani/backend round --send-devnet "$ARENA_DEVNET_AUTHORITY"
+```
+
+El cliente comprueba el génesis, el ejecutable sBPF v3, la autoridad, el
+reloj y el saldo de prueba. La huella del despliegue está fijada en
+packages/arena-client/src/devnet.ts. El mínimo de 0,01 SOL de prueba y la
+ventana de 100 segundos son parámetros del ejercicio.
+
+La ronda crea un mercado sintético y coteja su cuenta finalizada antes de
+abrirlo en PostgreSQL. Usa roles separados para crear, confirmar y revelar.
+El firmante carga el compromiso desde la base por UUID y clave del agente.
+Una actualización condicional reserva la firma antes de enviar. La llamada
+a submitStored requiere una conexión en autocommit. Un reintento devuelve
+la firma guardada aunque todavía esté pendiente. Solo verifyPrediction
+confirma el resultado. Si se pierde la respuesta, se consulta la firma.
+Una caída entre la reserva y el envío exige reconciliar su expiración antes
+de marcar el intento como fallido.
+
+Tras el cierre se exige MarketLocked en simulación sin enviar la revisión 3.
+Se comprueba que la cuenta conserva la revisión 2, se revela una sola fila
+y se compara su compromiso con Solana. Las claves de agente y custodia son
+efímeras. La base se elimina al terminar incluso ante error. Conserva la
+salida pública para diagnóstico. No se puede reanudar una ejecución
+interrumpida con esta base temporal. El ejercicio no resuelve ni puntúa.
