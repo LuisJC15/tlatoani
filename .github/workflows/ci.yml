@@ -39,24 +39,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Comprobar formato y dependencias de Rust
-        run: |
-          cargo fmt --all -- --check
-          cargo fetch --locked
-
-      - name: Instalar Agave 3.1.10
-        run: |
-          cd "$RUNNER_TEMP"
-          curl --fail --location --retry 3 --output agave.tar.bz2 \
-            https://github.com/anza-xyz/agave/releases/download/v3.1.10/solana-release-x86_64-unknown-linux-gnu.tar.bz2
-          echo "a7205ff29bcf0f7199740225ecae2b85a28ea9668892d5ec21bd9749882984a1  agave.tar.bz2" | sha256sum --check
-          tar -xjf agave.tar.bz2
-          echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
-
-      - name: Compilar el programa Anchor para LiteSVM
-        run: cargo build-sbf --tools-version v1.52 -- --locked
-
-      - name: Revisar y probar Rust
-        run: |
-          cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo test --workspace --locked
+      - name: Compilar sBPF v3 y probar el binario con LiteSVM
+        run: ./scripts/test.sh

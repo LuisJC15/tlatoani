@@ -1,4 +1,4 @@
-import type { ResolutionSpec } from "./market";
+import type { ResolutionSpec } from "./market.ts";
 
 /** Número decimal sin floats: valor = value / 10^scale. */
 export type Decimal = { value: number; scale: number };

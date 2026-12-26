@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { canonicalize } from "./canonical";
+import { canonicalize } from "./canonical.ts";
 
 /**
  * sha256( dominio || JSON canónico del valor ), en hex minúscula.
