@@ -1,0 +1,34 @@
+/* Roles de Tlatoani para superficies oscuras. */
+:root {
+  color-scheme: dark;
+  --surface: #050409;
+  --surface-container: #100e17;
+  --surface-raised: #1b1625;
+  --on-surface: #f2eff8;
+  --on-surface-secondary: #c7c1d3;
+  --on-surface-muted: #a69fb6;
+  --primary: #b78aff;
+  --on-primary: #190b2b;
+  --primary-container: #271b39;
+  --outline: #827891;
+  --divider: #312b3e;
+  --focus: #dbc3ff;
+  --warning: #ffb45c;
+  --hover: rgb(183 138 255 / 10%);
+  --pressed: rgb(183 138 255 / 18%);
+
+  --display: clamp(1.875rem, 4.4vw, 3.25rem);
+  --headline: clamp(1.375rem, 2.5vw, 1.75rem);
+  --title: 1.25rem;
+  --body: 1rem;
+  --label: .875rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --target: 48px;
+  --radius: 20px;
+  --pill: 999px;
+}

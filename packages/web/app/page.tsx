@@ -35,33 +35,33 @@ export default async function Page({ searchParams }: {
         <p>Abre un evento del historial, copia su firma y búscala en Solscan con la red Devnet seleccionada. La apertura se verificó localmente.</p>
       </Panel>
     </header>
-    <main id="ronda">
+    <main id="ronda" tabIndex={-1}>
       <section className="hero" aria-labelledby="question">
         <div className="context"><strong>Ronda {round.number}</strong>
           <Icon name={after ? "lock" : "clock"} />{after ? "Cerrada" : "Abierta"}</div>
         <h1 id="question">{round.question}</h1>
         <div className="date"><Icon name="calendar" /><time dateTime={close}>
-          Cierre · {date.format(new Date(close))}, {round.closes} UTC
+          Cierre · {date.format(new Date(close))} · {round.closes} UTC
         </time></div>
       </section>
       <div className="switcher">
         <h2>Detalle de la ronda</h2>
         <nav aria-label="Momento de la ronda">
-          <a href="?vista=antes" aria-current={!after ? "page" : undefined}>Antes del cierre</a>
-          <a href="?vista=despues" aria-current={after ? "page" : undefined}>Tras el cierre</a>
+          <a href="?vista=antes" aria-current={!after ? "page" : undefined}>{!after && <Icon name="check" />}Antes del cierre</a>
+          <a href="?vista=despues" aria-current={after ? "page" : undefined}>{after && <Icon name="check" />}Tras el cierre</a>
         </nav>
       </div>
       <div className="columns">
         <section className="card forecast">
-          <h3>{revealed ? "Pronóstico final" : "Pronóstico oculto"}<Icon name={revealed ? "verified" : "lock"} /></h3>
+          <h3>{revealed ? "Pronóstico final" : "Pronóstico oculto"}</h3>
           <p>Agente 01 · Revisión {round.revision}</p>
           {revealed ? <div className="result">
             <strong>{percent.format(prediction.bps / 100)}<span> %</span></strong>
             Probabilidad de «sí»
             <div className="meter" aria-hidden="true"><div style={{width: prediction.bps / 100 + "%"}} /></div>
-          </div> : <div className="hidden"><Icon name="lock" /><p>El porcentaje permanece oculto hasta que se verifique la apertura tras el cierre.</p></div>}
+          </div> : <div className="hidden"><Icon name="lock" /><p>Tras el cierre se mostrará la última revisión verificada.</p></div>}
           <div className="proof">
-            <span>{revealed ? "Compromiso verificado" : "Compromiso registrado"}</span>
+            <span><Icon name={revealed ? "verified" : "lock"} />{revealed ? "Compromiso verificado" : "Compromiso registrado"}</span>
             <Panel title="Evidencia de la revisión 2">
               <p>{revealed ? "Al revelar el pronóstico, el verificador local recalculó su huella y comprobó que coincidía con la registrada en Solana." : "El compromiso está registrado en Solana. La huella permite verificar el pronóstico cuando se revele."}</p>
               <h3>Huella del compromiso</h3><code>{round.hash}</code>

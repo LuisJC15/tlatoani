@@ -7,3 +7,19 @@ La cabecera identifica el ejemplo sintético. El panorama de la ronda concentra 
 Desde la raíz, con Node ≥24 y pnpm 11.1.2, ejecuta `pnpm install --frozen-lockfile` y `pnpm --filter @tlatoani/web dev`. Abre http://127.0.0.1:3000/?vista=antes y usa «Tras el cierre». Para probar el build usa `pnpm --filter @tlatoani/web build` seguido de `pnpm --filter @tlatoani/web start`.
 
 Los tres registros son de devnet. El cierre es un instante programado. La simulación tardía no generó firma. La probabilidad procede del ejemplo de `packages/backend/scripts/round.mjs` y la verificación corresponde al registro histórico de la sesión 009. El visor no recalcula el compromiso ni consulta la cadena. En una integración en vivo el servidor deberá determinar la disponibilidad de la apertura independientemente de cualquier parámetro de navegación.
+
+## Sistema visual de Tlatoani · sesión 014
+
+Tomamos la jerarquía, la claridad de las acciones y la moderación del movimiento de [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/design-principles). Adaptamos de [Material 3](https://m3.material.io/) los roles de color, la escala de texto, los estados y el cambio de composición por espacio disponible. Son decisiones propias para web con HTML y CSS. No se requieren componentes ni recursos nativos.
+
+- **Tokens** en [app/tokens.css](app/tokens.css). Surface, container y raised separan página, tarjetas y diálogos. On-surface y sus variantes ordenan texto, contexto y metadatos. Primary destaca probabilidad y selección. On-primary asegura el contraste del texto seleccionado. Warning queda reservado. Outline delimita controles y divider separa contenido. Space Grotesk utiliza display, headline, title, body y label en rem. Espaciados de 4 a 32 px en múltiplos de cuatro.
+- **Ronda** en [app/page.tsx](app/page.tsx). Pregunta y reloj preceden a la ilustración decorativa. Con 34 rem disponibles en el contenedor se sitúa el arte al lado. La navegación enlaza vistas de archivo con marca y aria-current. El porcentaje textual es la fuente accesible de la barra. El sello pertenece al compromiso. El historial usa details y summary.
+- **Acciones** en [app/actions.tsx](app/actions.tsx). Diálogos nativos con título, cierre y anuncio de copia. Los estilos comunes de reposo, puntero, pulsación, foco y selección se definen en [app/globals.css](app/globals.css). La flecha del historial solo transiciona si se admite movimiento.
+- **Composición**. A partir de 37.5 rem de ventana se amplían las filas. A partir de 60 rem se muestran dos columnas. Estos umbrales responden al contenido del visor.
+
+### Lista de comprobación al modificar el visor
+
+- Recorrer con Tab, activar enlaces y desplegables con Enter. Probar el salto al contenido. Cerrar diálogos con Escape y comprobar que vuelve el foco.
+- Mantener áreas de activación de al menos 48 × 48 px CSS. Identificar la selección sin depender del color. Revisar texto normal a 4.5:1 y señales visuales esenciales a 3:1 como mínimo.
+- Probar movimiento reducido, texto ampliado y anchos contiguos a cada cambio de composición. Comprobar el recorte de la ilustración y las horas de las filas.
+- Revisar ambas vistas y comprobar que la vista previa omite datos de apertura en HTML, RSC y JavaScript del cliente.
