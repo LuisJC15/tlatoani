@@ -1,0 +1,97 @@
+import { readArchive } from "./archive";
+import { Icon } from "./icons";
+import { Panel, Signature } from "./actions";
+
+const date = new Intl.DateTimeFormat("es-MX", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+const percent = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
+
+export default async function Page({ searchParams }: {
+  searchParams: Promise<{ vista?: string | string[] }>;
+}) {
+  const view = (await searchParams).vista;
+  const after = view === undefined || view === "despues";
+  const round = readArchive(after ? "after" : "before");
+  const close = round.date + "T" + round.closes + "Z";
+  const prediction = round.forecast;
+  const revealed = prediction.state === "revealed";
+  return <div className="shell">
+    <a className="skip" href="#ronda">Saltar a la ronda</a>
+    <header>
+      <div className="brand">Tlatoani <span>Arena</span>
+        <svg viewBox="0 0 54 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M0 18h9v-7h8V3h20v8h8v7h9M13 18v-3h8V7h12v8h8v3" />
+        </svg>
+      </div>
+      <span className="demo">Demo · datos sintéticos</span>
+      <Panel guide title="Guía de la ronda">
+        <p>La ronda 002 es un ejercicio con datos ficticios y un agente de prueba. No hay premios ni puntuación.</p>
+        <h3>Antes del cierre</h3>
+        <p>El agente registra una huella de su pronóstico. Puede revisarlo sin publicar el porcentaje.</p>
+        <h3>Tras el cierre</h3>
+        <p>Solo se revela la última revisión confirmada. El porcentaje expresa la probabilidad que asignó el agente, no el resultado del mercado.</p>
+        <h3>¿Cómo compruebo los registros?</h3>
+        <p>Abre un evento del historial, copia su firma y búscala en Solscan con la red Devnet seleccionada. La apertura se verificó localmente.</p>
+      </Panel>
+    </header>
+    <main id="ronda">
+      <section className="hero" aria-labelledby="question">
+        <div className="context"><strong>Ronda {round.number}</strong>
+          <Icon name={after ? "lock" : "clock"} />{after ? "Cerrada" : "Abierta"}</div>
+        <h1 id="question">{round.question}</h1>
+        <div className="date"><Icon name="calendar" /><time dateTime={close}>
+          Cierre · {date.format(new Date(close))}, {round.closes} UTC
+        </time></div>
+      </section>
+      <div className="switcher">
+        <h2>Detalle de la ronda</h2>
+        <nav aria-label="Momento de la ronda">
+          <a href="?vista=antes" aria-current={!after ? "page" : undefined}>Antes del cierre</a>
+          <a href="?vista=despues" aria-current={after ? "page" : undefined}>Tras el cierre</a>
+        </nav>
+      </div>
+      <div className="columns">
+        <section className="card forecast">
+          <h3>{revealed ? "Pronóstico final" : "Pronóstico oculto"}<Icon name={revealed ? "verified" : "lock"} /></h3>
+          <p>Agente 01 · Revisión {round.revision}</p>
+          {revealed ? <div className="result">
+            <strong>{percent.format(prediction.bps / 100)}<span> %</span></strong>
+            Probabilidad de «sí»
+            <div className="meter" aria-hidden="true"><div style={{width: prediction.bps / 100 + "%"}} /></div>
+          </div> : <div className="hidden"><Icon name="lock" /><p>El porcentaje permanece oculto hasta que se verifique la apertura tras el cierre.</p></div>}
+          <div className="proof">
+            <span>{revealed ? "Compromiso verificado" : "Compromiso registrado"}</span>
+            <Panel title="Evidencia de la revisión 2">
+              <p>{revealed ? "Al revelar el pronóstico, el verificador local recalculó su huella y comprobó que coincidía con la registrada en Solana." : "El compromiso está registrado en Solana. La huella permite verificar el pronóstico cuando se revele."}</p>
+              <h3>Huella del compromiso</h3><code>{round.hash}</code>
+              <h3>Firma de la transacción</h3><Signature value={round.last.signature} />
+              <p>Busca esta firma en Solscan con la red Devnet seleccionada.</p>
+            </Panel>
+          </div>
+        </section>
+        <section className="card history">
+          <h3>Historial de la ronda</h3>
+          <ol>{round.history.map(event => <li key={event.title}>
+            <details>
+              <summary>
+                <span className="marker"><Icon name={event.icon} /></span>
+                <span>{event.title}</span>
+                <time dateTime={round.date+"T"+event.at+"Z"}>{event.at} UTC</time>
+                <Icon name="down" />
+              </summary>
+              <div className="more">
+                <p>{event.note}</p>
+                {"slot" in event && <>
+                  <p>Transacción finalizada · Slot {event.slot}</p>
+                  <Signature value={event.signature} />
+                </>}
+              </div>
+            </details>
+          </li>)}</ol>
+        </section>
+      </div>
+    </main>
+    <footer>Tlatoani Arena <span>·</span> Solana devnet <span>·</span> Red de pruebas</footer>
+  </div>;
+}
