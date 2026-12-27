@@ -8,14 +8,19 @@ import { seal } from "../src/custody.ts";
 import { computeCommitment, canonicalJson } from "@tlatoani/protocol-types";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { promisify } from "node:util";
 import { Client } from "pg";
 import round from "./round.json" with { type: "json" };
 import fixture from "../../arena-client/src/devnet.test.json" with { type: "json" };
 
 const host = mkdtempSync("/tmp/arena-");
-const data = host + "/data";
+const seedOnly = process.argv.includes("--seed-only");
+const data = seedOnly ? process.env.ARENA_NEW_CLUSTER : host + "/data";
+if (seedOnly) {
+  assert.ok(data && process.argv.includes("--reader"));
+  mkdirSync(data, {mode:0o700}); // No reutilizar ni sobrescribir PGDATA.
+}
 const env = { PATH: process.env.PATH, PGHOST: host, PGDATABASE: "postgres",
   PGPORT: "55432", PGUSER: "verifier" };
 const cli = async (id, user = env.PGUSER) => {
@@ -33,7 +38,7 @@ const pda = "8YqTWiRZqxKRe5RDo9FswuFSg1UsyZYqi9gcMTHtYPHy";
 
 const proof = process.env.ARENA_ROUND_PROOF
   ? JSON.parse(readFileSync(process.env.ARENA_ROUND_PROOF, "utf8")) : null;
-const reader = reading ? readerExercise(host,proof) : null;
+const reader = reading ? readerExercise(host,proof,seedOnly) : null;
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 3072 });
 const keyId = createHash("sha256").update(publicKey.export({type:"spki",format:"der"})).digest("hex");
 const privatePath = host + "/" + keyId + ".pem";
@@ -204,16 +209,18 @@ async function replay() {
   assert.ok(computeCommitment(record.payload,record.salt.toString("hex")) === hashes[1]);
   if (reader) {
     rmSync(privatePath);
-    await reader.verified(db);
+    if (!seedOnly) await reader.verified(db);
   }
   console.log("OK reveal concurrente e idempotente, solo revisión 2 y hash verificado");
 }
 
-execFileSync("initdb",["-D",data,"-U","postgres","--auth=trust","--no-locale","-E","UTF8"]);
+execFileSync("initdb",["-D",data,"-U","postgres","--auth-local=trust","--auth-host=reject","--no-locale","-E","UTF8"]);
 execFileSync("pg_ctl",["-D",data,"-l",host+"/log","-o","-k "+host+" -h '' -p 55432 -c log_min_error_statement=panic -c log_parameter_max_length_on_error=0","start"]);
 try {
   await replay();
-  if (reader) {
+  if (seedOnly) {
+    await db.query("RESET search_path; DROP FUNCTION replay.now(); DROP SCHEMA replay");
+  } else if (reader) {
     // Reinicio físico del mismo directorio. No repetir la siembra ni la verificación.
     db = await reader.restart(db, recoveryExercise(env,m.id,agentId).restart);
     await reader.persisted(db);

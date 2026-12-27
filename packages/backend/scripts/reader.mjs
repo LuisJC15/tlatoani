@@ -14,7 +14,7 @@ const unavailable = "Lectura no disponible";
 const hidden = "Pronóstico oculto";
 const revealed = "Pronóstico final";
 
-export function readerExercise(host, proof) {
+export function readerExercise(host, proof, seedOnly = false) {
   assert.match(host, /^\/tmp\/arena-[a-zA-Z0-9]{6}$/);
   let web;
   let ready = false;
@@ -27,6 +27,7 @@ export function readerExercise(host, proof) {
     assert.ok(!text.includes(host));
   }
   async function check(label, route, local = false) {
+    if (seedOnly) return;
     for (const path of route ? [route] : ["/lectura","/lectura?ronda=001&vista=despues&verified=true&revision=1&now=9999999999"]) {
       for (const headers of [{},{RSC:"1"}]) {
         const res = await fetch(base+path,{headers, signal: AbortSignal.timeout(8000)});
@@ -86,17 +87,23 @@ export function readerExercise(host, proof) {
       const {rows:[row]} = await db.query("SELECT has_table_privilege('web_reader',$1,'SELECT') AS allowed",[table]);
       assert.equal(row.allowed,false);
     }
+    if (seedOnly) return;
+    await startWeb();
+    await check(unavailable);
+    ready = true;
+  }
+
+  async function startWeb() {
     web = spawn(process.execPath,["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p","3131"],{
       cwd:new URL("../../web/",import.meta.url), stdio:"inherit",
       env:{PATH:process.env.PATH,NEXT_TELEMETRY_DISABLED:"1",ARENA_READER_SOCKET:host},
     });
     for (let i=0;i<80;i++) {
       assert.equal(web.exitCode,null,"No arrancó Next");
-      if (await fetch(base).then(r=>r.ok,()=>false)) break;
+      if (await fetch(base).then(r=>r.ok,()=>false)) return;
       await delay(100);
     }
-    await check(unavailable);
-    ready = true;
+    throw new Error("No arrancó Next");
   }
 
   async function register(db) {
@@ -199,7 +206,7 @@ export function readerExercise(host, proof) {
     console.log("Vista local "+base+"/lectura · Ctrl+C para finalizar");
     await Promise.race([once(process,"SIGINT"),once(process,"SIGTERM"),once(web,"exit")]);
   }
-  return { start, register, verified, restart, persisted, close, preview, missing:()=>check(unavailable),
+  return { start, startWeb, register, verified, restart, persisted, close, preview, missing:()=>check(unavailable),
     offline:async () => {
       if (!ready) return;
       await check(unavailable);
