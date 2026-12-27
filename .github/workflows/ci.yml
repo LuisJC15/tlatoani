@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -29,6 +29,17 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:db-schema
+      - name: Recuperación con PostgreSQL aislado y recibos archivados
+        timeout-minutes: 5
+        run: |
+          pg_bin=/usr/lib/postgresql/16/bin
+          if [[ ! -x "$pg_bin/initdb" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends postgresql-16
+          fi
+          export PATH="$pg_bin:$PATH"
+          initdb --version
+          env -u ARENA_ROUND_PROOF pnpm --filter @tlatoani/backend test:restart
 
   chain:
     runs-on: ubuntu-24.04

@@ -1,10 +1,10 @@
 // Ejercicio sintético de devnet. Los datos de prueba se revelan al cerrar el mercado.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { loadAuthority } from "../src/devnet.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { getAddressFromPublicKey } from "@solana/addresses";
-import { createKeyPairFromBytes, generateKeyPair } from "@solana/keys";
+import { generateKeyPair } from "@solana/keys";
 import { computeCommitment, computeConfigHash, computeSpecHash, MarketSchema } from "@tlatoani/protocol-types";
 import {
   ARENA_PROGRAM, createDevnetClient, prepareDevnetTransaction, type ArenaAction,
@@ -14,24 +14,6 @@ import { checkedDevnetRpc } from "../src/accounts.ts";
 const [flag, file] = process.argv.slice(2);
 if (flag !== "--send-devnet" || !file) {
   throw new Error("Uso: node scripts/round-devnet.ts --send-devnet <ruta de la autoridad de prueba>");
-}
-
-async function loadAuthority(path: string) {
-  let bytes: Uint8Array;
-  try {
-    const values = JSON.parse(await readFile(path, "utf8"));
-    if (!Array.isArray(values) || values.length !== 64 ||
-        !values.every(v => Number.isInteger(v) && v >= 0 && v <= 255)) throw new Error();
-    bytes = Uint8Array.from(values);
-    values.fill(0);
-  } catch {
-    throw new Error("No se pudo leer el archivo de clave de prueba");
-  }
-  try {
-    return await createKeyPairFromBytes(bytes);
-  } finally {
-    bytes.fill(0);
-  }
 }
 
 const client = await createDevnetClient();

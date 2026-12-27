@@ -356,7 +356,8 @@ CREATE TRIGGER predictions_no_truncate
 
 -- ---------------------------------------------------------------------
 -- Secretos: payload y sal CIFRADOS (AES-256-GCM, en la aplicación).
--- sealed = nonce(12) || texto cifrado || etiqueta(16). La clave NO vive en
+-- sealed v1 = 01 || clave AES envuelta RSA-OAEP(384) || nonce(12) || cifrado || tag(16).
+-- La clave privada no vive en
 -- la base de datos; key_id permite rotarla.
 -- ---------------------------------------------------------------------
 CREATE TABLE prediction_secrets (
@@ -401,6 +402,13 @@ BEGIN
   END IF;
   IF now() < m.locks_at THEN
     RAISE EXCEPTION 'no se puede revelar antes del cierre del mercado';
+  END IF;
+  IF p.committed_at < m.opens_at OR p.committed_at >= m.locks_at OR EXISTS (
+    SELECT 1 FROM predictions newer
+      WHERE newer.agent_id = p.agent_id AND newer.market_id = p.market_id
+        AND newer.revision > p.revision AND newer.commit_status <> 'failed'
+  ) THEN
+    RAISE EXCEPTION 'revisión obsoleta o pendiente de conciliación';
   END IF;
   IF NEW.payload IS DISTINCT FROM NEW.payload_canonical::jsonb THEN
     RAISE EXCEPTION 'payload y payload_canonical no coinciden';
