@@ -1,11 +1,7 @@
 import { RoundHeader } from "./round-header";
 import { Icon } from "./icons";
 
-const options=[
-  ["BTC","Bitcoin","₿"],
-  ["ETH","Ethereum","Ξ"],
-  ["SOL","Solana","S"],
-] as const;
+import { MarketLabel, tickers } from "./markets";
 
 export function Home() {
   return <div className="shell home">
@@ -14,13 +10,12 @@ export function Home() {
       <section className="hero" aria-labelledby="welcome">
         <div className="context"><strong>Demo interactiva</strong> Datos sintéticos</div>
         <h1 id="welcome">Elige un <span>mercado</span></h1>
-        <p>Apoya a Ocelote o a Quetzal con tu voto gratuito. Descubre sus pronósticos al cierre.</p>
+        <p>Haz tu pronóstico y apoya a Ocelote o a Quetzal. Al cierre podrás comparar tu elección con la de los agentes.</p>
       </section>
       <div className="market-heading"><h2>Mercados de prueba</h2><span><Icon name="clock"/>Rondas de 3 min</span></div>
       <div className="markets">
-        {options.map(([symbol,name,mark])=><a key={symbol} className="card market" href={"/arena?mercado="+symbol}>
-          <span aria-hidden="true">{mark}</span>
-          <div><strong>{name}</strong><small>{symbol}</small></div><Icon name="arrow"/>
+        {tickers.map(symbol=><a key={symbol} className="card market" href={"/arena?mercado="+symbol}>
+          <MarketLabel symbol={symbol}/><Icon name="arrow"/>
         </a>)}
       </div>
       <p className="fine">Simulación sin precios reales, apuestas ni premios.</p>

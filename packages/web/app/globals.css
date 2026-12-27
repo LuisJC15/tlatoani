@@ -187,13 +187,7 @@ html { scroll-padding-top: 136px }
 .market { --accent: var(--primary); padding: 16px; background: linear-gradient(115deg,#1c142a,var(--surface-container)) }
 .market:nth-child(2) { --accent: #b2c5ff; background: linear-gradient(115deg,#141c31,var(--surface-container)) }
 .market:nth-child(3) { --accent: #97dedb; background: linear-gradient(115deg,#102525,var(--surface-container)) }
-.market > span {
-  background: var(--surface); color: var(--accent); border: 1px solid currentColor;
-  font-size: 1.5rem; font-weight: 600; width: 48px; height: 48px; flex: none;
-  border-radius: 50%; display: grid; place-items: center;
-}
-.market strong { font-size: var(--title) }
-.market small,.fine,.explore p { display: block; color: var(--on-surface-secondary); font-size: var(--label) }
+.fine,.explore p { display: block; color: var(--on-surface-secondary); font-size: var(--label) }
 .market svg,.explore svg:last-child { margin-left: auto; color: var(--accent,var(--primary)) }
 .market:hover { border-color: var(--accent) }
 .fine { margin-top: 16px }
@@ -244,8 +238,6 @@ html { scroll-padding-top: 136px }
   box-shadow: inset 0 1px 0 #ffffff08,0 6px 16px #0002;
   gap: 16px;
 }
-.market > span { box-shadow: 0 0 20px color-mix(in srgb,var(--accent) 13%,transparent) }
-.market small { font-weight: 600; letter-spacing: .08em; color: var(--accent) }
 .market:hover,.market:focus-visible { box-shadow: inset 0 0 0 1px var(--accent) }
 .resources { display: grid; gap: 0 24px }
 .explore { gap: 16px }
@@ -253,5 +245,7 @@ html { scroll-padding-top: 136px }
 @media (min-width: 46rem) {
   .resources { grid-template-columns: 1fr 1fr }
   .market { padding: 24px 16px }
-  .market strong { font-size: 1.375rem }
 }
+.market-label { display: inline-flex; gap: 14px; align-items: center; min-width: 0; font-size: var(--title); font-weight: 600 }
+.market-label img { flex: none; object-fit: contain }
+.market-label small { white-space: nowrap; color: var(--accent,var(--on-surface-secondary)); font-size: var(--label); letter-spacing: .03em }

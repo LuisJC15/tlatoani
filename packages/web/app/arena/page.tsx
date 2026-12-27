@@ -5,11 +5,12 @@ import { RoundHeader } from "../round-header";
 import { Icon } from "../icons";
 import { cookieName } from "./request";
 import { Ballot } from "./ballot";
+import { MarketLabel, markets, tickers } from "../markets";
 import "./arena.css";
 
 export const dynamic="force-dynamic";
 export const metadata={title:"Arena · Voto de demostración"};
-const markets={BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana"};
+
 const format=new Intl.DateTimeFormat("es-MX",{timeZone:"UTC",hourCycle:"h23",hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"});
 
 export default async function Arena({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
@@ -25,9 +26,9 @@ export default async function Arena({searchParams}:{searchParams:Promise<Record<
         <a className="action" href="/arena">Volver a la arena</a>
       </section> : <>
         <div className="switcher">
-          <nav aria-label="Mercados de ejemplo">
-            {Object.keys(markets).map(m=><a key={m} href={"/arena?mercado="+m+"&ronda="+data.id}
-              aria-current={m===data.market ? "page":undefined}>{m===data.market && <Icon name="check"/>}{m}</a>)}
+          <nav className="market-selector" aria-label="Mercados de ejemplo">
+            {tickers.map(m=><a key={m} href={"/arena?mercado="+m+"&ronda="+data.id}
+              aria-current={m===data.market ? "page":undefined}><MarketLabel symbol={m}/></a>)}
           </nav>
           <a className="help" href={"/arena?mercado="+data.market+(data.closed?"":"&ronda="+(data.id-1))}>
             {data.closed?"Ronda actual":"Ronda anterior"} <Icon name="arrow"/>
@@ -40,7 +41,7 @@ export default async function Arena({searchParams}:{searchParams:Promise<Record<
           <div className="date"><Icon name="calendar"/><time dateTime={data.closes}>Cierre · {format.format(new Date(data.closes))} UTC</time></div>
         </section>
         <Ballot data={data}/>
-        <p className="disclaimer">Ejercicio de 3 minutos sin precios reales ni resolución. Voto gratuito, sin wallet, apuestas ni premios. Una sesión puede votar una vez por mercado y ronda. Una persona puede tener varias sesiones.</p>
+        <p className="disclaimer">Ejercicio de 3 minutos sin precios reales ni resolución. Voto gratuito, sin wallet, apuestas ni premios. Cada sesión admite un apoyo y un pronóstico independientes por mercado y ronda. Una persona puede tener varias sesiones.</p>
       </>}
     </main>
     <footer>Tlatoani Arena · Simulación local · <a href="/?vista=antes">Ejemplo guiado · Antes y después del cierre</a></footer>

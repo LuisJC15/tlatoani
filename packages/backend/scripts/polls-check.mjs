@@ -44,6 +44,7 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
     if (seconds>155) await delay((181-seconds)*1000);
     const [{id}]=await sql("SELECT floor(extract(epoch FROM now())/180)::int AS id");
     const headers={"x-market":"BTC","x-round":String(id),"x-agent":"ocelote"};
+    const pick=(extra={})=>post("pronostico",{"x-market":"BTC","x-round":String(id),"x-direction":"not_up",...extra});
     const vote=(extra={})=>post("voto",{...headers,...extra});
     assert.equal((await post("sesion",{origin:"https://invalid.example"})).status,403);
     assert.equal((await vote()).status,401);
@@ -68,6 +69,21 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
     assert.match(await page(path+"&ronda=1"),/Ronda no disponible/);
     assert.match(await page("?mercado=EUR"),/Ronda no disponible/);
     assert.match(await page("?ronda="+(id+1)),/Ronda no disponible/);
+    assert.equal((await pick({origin:"https://invalid.example"})).status,403);
+    assert.equal((await pick({cookie:""})).status,401);
+    for (const bad of [{"x-agent":"ocelote"},{"x-market":"EUR"},{"x-direction":"down"},{"x-round":"01"}])
+      assert.equal((await pick(bad)).status,400);
+    assert.equal((await vote({"x-direction":"up"})).status,400);
+    for (const shift of [-1,1]) assert.equal((await pick({"x-round":String(id+shift)})).status,409);
+    const picks=await Promise.all([pick(),pick(),pick()]);
+    assert.deepEqual((await Promise.all(picks.map(async res=>(await res.json()).result))).sort(),["existing","existing","saved"]);
+    assert.equal((await pick({"x-direction":"up"})).status,409);
+    for(const rsc of [false,true]){
+      const text=await page(path,rsc);
+      assert.doesNotMatch(text,/forecast|counts|direction|not_up|Tu voto está registrado|Elegiste/);
+    }
+    assert.match(await page(path),/Pronóstico registrado/);
+    assert.doesNotMatch(await page("?mercado=ETH"),/Pronóstico registrado/);
     const replies=await Promise.all([vote(),vote(),vote(),vote()]);
     const statuses=await Promise.all(replies.map(async res=>(await res.json()).result));
     assert.deepEqual(statuses.sort(),["existing","existing","existing","saved"]);
@@ -79,15 +95,25 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
     assert.doesNotMatch(await page("?mercado=SOL"),/Tu voto está registrado/);
     const race=await Promise.all(["ocelote","quetzal"].map(agent=>vote({"x-market":"SOL","x-agent":agent})));
     assert.deepEqual(race.map(res=>res.status).sort(),[200,409]);
+    const pickRace=await Promise.all(["up","not_up"].map(d=>pick({"x-market":"SOL","x-direction":d})));
+    assert.deepEqual(pickRace.map(res=>res.status).sort(),[200,409]);
+    assert.deepEqual(await sql("SELECT count(*)::int AS n FROM demo.picks"),[{n:2}]);
+    assert.doesNotMatch(await page("?mercado=ETH"),/Pronóstico registrado/);
     const original=cookie;
     cookie="";
     assert.doesNotMatch(await page(path),/Tu voto está registrado/);
+    assert.doesNotMatch(await page(path),/Pronóstico registrado/);
     cookie=original;
     stop();
     assert.equal((await vote()).status,503);
+    assert.equal((await pick()).status,503);
     assert.match(await page(path),/Ronda no disponible/);
     start();
     assert.match(await page(path),/Tu voto está registrado/);
+    assert.match(await page(path),/Pronóstico registrado/);
+    let code=0;
+    for(let i=0;i<26 && code!==429;i++) code=(await pick()).status;
+    assert.equal(code,429);
     const attempts=[];
     for(let i=0;i<26;i++) {
       const res=await vote();
@@ -98,7 +124,12 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
     assert.ok(attempts.every(res=>[200,429].includes(res.status)));
     // Solo sobre la base temporal: trasladar los votos a la ventana cerrada anterior.
     await sql("UPDATE demo.ballots SET round_id=round_id-1 WHERE market<>'SOL'");
+    await sql("UPDATE demo.picks SET round_id=round_id-1");
     const past=await page("?mercado=BTC&ronda="+(id-1));
+    assert.match(past.replaceAll("<!-- -->",""),/Elegiste «No sube»/);
+    cookie="";
+    assert.doesNotMatch(await page("?mercado=BTC&ronda="+(id-1)),/Elegiste|not_up/);
+    cookie=original;
     assert.match(past,/Popularidad del público/);
     assert.match(past,/Pronóstico simulado/);
     assert.match(past,/1 voto registrado/);
@@ -106,6 +137,7 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
     assert.match(await page("?mercado=SOL&ronda="+(id-1)),/Sin votos en esta ronda/);
     await sql("TRUNCATE demo.limits; UPDATE demo.sessions SET expires=now()-interval '1 second'");
     assert.equal((await vote()).status,401);
+    assert.equal((await pick()).status,401);
   } finally {
     await web.close();
     if (running) stop();

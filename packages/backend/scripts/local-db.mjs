@@ -145,7 +145,10 @@ async function polls(id,create,start) {
       await db.query(readFileSync(new URL("./polls.sql",import.meta.url),"utf8"));
       write(join(dir,"polls.json"),{id,cluster,version:1});
     } else assert.ok(marker.version===1 && marker.id===id && marker.cluster===cluster);
-    const acl=await db.query(`SELECT NOT has_table_privilege('spectator','demo.ballots','SELECT,INSERT,UPDATE,DELETE')
+    const installed=(await db.query("SELECT to_regclass('demo.picks') IS NOT NULL AS ready")).rows[0].ready;
+    if (!installed) await db.query(readFileSync(new URL("./picks.sql",import.meta.url),"utf8"));
+    const acl=await db.query(`SELECT NOT has_table_privilege('spectator','demo.picks','SELECT,INSERT,UPDATE,DELETE')
+      AND NOT has_table_privilege('spectator','demo.ballots','SELECT,INSERT,UPDATE,DELETE')
       AND NOT has_table_privilege('spectator','demo.sessions','SELECT')
       AND NOT has_table_privilege('spectator','demo.fixture','SELECT')
       AND current_setting('listen_addresses')='' AS ok`);

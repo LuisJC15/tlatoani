@@ -1,0 +1,7 @@
+# Recursos de identificación de mercados
+
+Los tres recursos se sirven localmente en /markets. El nombre y ticker contiguos comunican el activo. El texto alternativo del SVG es vacío para que no se lea dos veces. Su uso es referencial en una simulación local independiente. No se afirma afiliación, patrocinio ni respaldo de los proyectos.
+
+- [Bitcoin Core, bitcoin.svg](https://github.com/bitcoin/bitcoin/blob/master/src/qt/res/src/bitcoin.svg), diseño de Jonas Schnelli con [licencia MIT](https://github.com/bitcoin/bitcoin/blob/master/COPYING). Aviso en public/markets/bitcoin.txt. Se normalizaron espacios y finales de línea y se omitió la declaración externa de DTD. Gráfico intacto.
+- [Activos de Ethereum](https://ethereum.org/assets/), [diamante púrpura](https://ethereum.org/images/assets/svgs/eth-diamond-purple.svg) con [aviso del repositorio de ethereum.org](https://github.com/ethereum/ethereum-org-website/blob/dev/LICENSE) en public/markets/eth.txt.
+- [Solana Foundation, logomark oficial](https://github.com/solana-foundation/solana-com/blob/main/apps/web/public/src/img/branding/solanaLogoMark.svg), descargado sin alteraciones. Se conserva la proporción y el degradado en fondo oscuro. [Directrices y condiciones de la Fundación](https://solana.com/branding). Los derechos sobre la marca siguen perteneciendo a la Fundación. Revisar las condiciones antes de una distribución pública o comercial.

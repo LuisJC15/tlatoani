@@ -52,3 +52,27 @@
   .vote-heading { margin-top: 32px }
   .competitors { gap: 20px }
 }
+.market-selector { width: min(100%, 39rem); border-radius: 20px; flex-wrap: wrap }
+.market-selector a { flex: 1 1 4.5rem; border-radius: 16px }
+.market-selector .market-label { flex-direction: column; gap: 6px; font-size: var(--label) }
+.market-selector img { width: 32px; height: 32px; padding: 4px; border-radius: 8px; background: var(--surface) }
+.market-selector small { color: inherit; display: block; font-size: .8125rem }
+.market-selector [aria-current] { color: var(--focus); background: var(--primary-container); box-shadow: inset 0 0 0 2px var(--primary) }
+.market-selector [aria-current]:focus-visible { outline-color: var(--focus); outline-offset: 2px }
+@media (min-width: 46rem) {
+  .market-selector .market-label { flex-direction: row; gap: 8px }
+  .market-selector small { display: inline }
+}
+
+.personal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px }
+.personal > div:first-child { flex: 1 1 21rem; min-width: 0 }
+.personal h2 { font-size: var(--title) }
+.personal p { margin-top: 4px; max-width: 65ch; font-size: var(--label) }
+.directions,.comparison { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.directions { flex: 1 1 15rem; max-width: 22rem }
+.directions button { flex: 1 1 6rem; font-size: 1rem; border: 1px solid var(--primary); color: var(--focus); background: var(--primary-container) }
+.directions button:hover { border-color: var(--focus); color: var(--on-surface) }
+.comparison { font-size: var(--label) }
+.comparison strong { flex-basis: 100%; font-size: var(--body) }
+.comparison span { background: var(--tile); color: var(--tone); padding: 8px 12px; border-radius: 12px }
+.comparison b { margin-left: 4px }
