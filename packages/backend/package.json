@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:local-db": "node --test scripts/recovery-check.mjs",
+    "test:sync": "node --test scripts/reconciliation-check.mjs",
     "db:local": "node scripts/local-db.mjs",
     "test:reader": "node scripts/replay.mjs --reader"
   },

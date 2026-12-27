@@ -30,6 +30,11 @@ export default async function Reading({ searchParams }: {
           {id === "local" ? "Prueba local" : "Ronda " + id}
         </a>)}
       </nav>}
+      {round?.network !== undefined && <p className="demo" style={{marginTop: "var(--space-4)"}}>
+        {round.network ? <>Devnet · Transacciones históricas verificadas el{" "}
+          <time dateTime={round.network.checked}>{time.format(new Date(round.network.checked))} UTC</time>
+          {" · "}Último slot {round.network.slot}</> : "Sin verificación de devnet disponible para esta consulta."}
+      </p>}
       {!round ? <section className="card unavailable">
         <h1>Lectura no disponible</h1>
         <p>La ronda no existe o su registro no se pudo comprobar.</p>
@@ -65,13 +70,13 @@ export default async function Reading({ searchParams }: {
               <p>Sin apertura verificada disponible para mostrar.</p>
             </div>}
             <div className="proof"><span><Icon name="verified" />
-              {round.forecast.state === "revealed" ? "Apertura verificada" : round.source === "fixture" ? "Prueba sintética" : "Compromiso confirmado"}
+              {round.forecast.state === "revealed" ? "Apertura verificada" : round.source === "fixture" ? "Prueba sintética" : round.network === null ? "Verificación pendiente" : "Compromiso confirmado"}
             </span></div>
           </section>
           <section className="card history">
             {round.source === "archive" ? <>
               <h3>Evidencia de devnet</h3>
-              <p>Esta lectura usa transacciones archivadas. El porcentaje se verifica en PostgreSQL.</p>
+              <p>La firma corresponde a una transacción histórica. PostgreSQL comprueba la apertura por separado.</p>
             </> : <>
               <h3>Prueba sintética local</h3>
               <p>El compromiso se comprueba en PostgreSQL. Este ejemplo no tiene transacciones en Solana.</p>

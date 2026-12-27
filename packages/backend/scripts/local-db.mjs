@@ -7,6 +7,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { Client } from "pg";
+import { reconcile } from "../src/reconcile.ts";
 import { readLocalRound } from "../src/round-reader.ts";
 import { readerExercise } from "./reader.mjs";
 
@@ -123,14 +124,14 @@ async function verify(db,host) {
 }
 
 async function main() {
-  assert.ok(["init","check","preview","backup","restore"].includes(action) && !extra.length);
-  assert.equal(copy !== undefined,action==="backup" || action==="restore");
+  assert.ok(["init","check","preview","backup","restore","sync-init","refresh"].includes(action) && !extra.length);
+  const restoring = action==="restore" || action==="sync-init";
+  assert.equal(copy !== undefined,action==="backup" || restoring);
   for (const bin of ["initdb","pg_ctl","postgres","pg_dump","pg_restore"]) {
     assert.match(run(bin,["--version"]).toString(),/\b16\.\d+/);
   }
   mkdirSync(base,{mode:0o700,recursive:true});
   owned(base);
-  const restoring = action==="restore";
   let archive,expected;
   if (restoring) {
     const backup=lab(copy,false);
@@ -170,12 +171,34 @@ async function main() {
       run("pg_restore",[...args,"--single-transaction","--exit-on-error",archive]);
     }
     const dto=await verify(db,host);
-    const state=await fingerprint(db);
+    let state=await fingerprint(db);
     if (expected) {
       assert.ok(expected.state===state,"state");
-      assert.ok(expected.dto===dto,"dto");
+      if (restoring || !expected.sync) assert.ok(expected.dto===dto,"dto");
     }
-    const info={format:1,id:cluster.id,state,dto,name};
+    if (action==="sync-init") {
+      await db.query(readFileSync(new URL("./tracking.sql",import.meta.url),"utf8"));
+      state=await fingerprint(db);
+    }
+    const sync=action==="sync-init" || (!creating && expected.sync===true);
+    if (sync) {
+      assert.ok(action!=="backup"); // el respaldo 018 es la fuente de esta copia derivada
+      const acl=await db.query(`SELECT NOT has_schema_privilege('web_reader','tracking','USAGE')
+        AND NOT has_table_privilege('web_reader','tracking.round_reader','SELECT')
+        AND NOT has_table_privilege('web_reader','tracking.observations','SELECT') AS ok`);
+      assert.ok(acl.rows[0].ok);
+    }
+    if (action==="refresh") {
+      assert.ok(sync);
+      const verifier=new Client({host,port:55432,user:"verifier",database:"postgres",ssl:false});
+      try {
+        await verifier.connect();
+        if (!await reconcile(verifier)) { process.exitCode=1; return; }
+      } finally {
+        await verifier.end();
+      }
+    }
+    const info={format:1,id:cluster.id,state,dto,name,sync};
     if (creating) write(join(dir,"cluster.json"),info);
     if (action==="backup") {
       const out=lab(copy,true);

@@ -58,3 +58,23 @@ pnpm --filter @tlatoani/backend test:local-db
 La prueba crea un HOME temporal, ensaya procesos separados, restauración sin comprobante, cierre futuro, colisiones de nombres, permisos abiertos y corrupción de copia. Retira solo su propio entorno. Las pruebas test:reader y test:restart siguen siendo independientes y desechables.
 
 La copia es privada y **no está cifrada por pg_dump**. Incluye sales y contenido de aperturas históricas, además de los sobres cifrados. La clave de prueba de la siembra es efímera y no se incluye. Se recupera la lectura ya verificada. No se ha demostrado la apertura de compromisos cifrados pendientes tras perder una clave. Un respaldo en el mismo disco tampoco cubre la pérdida del equipo. Quedan fuera rotación de claves, respaldo externo cifrado, recuperación a un instante concreto y producción.
+
+## Conciliar el archivo con devnet
+
+Detén el visor con Ctrl+C. Usa una copia de confianza creada con backup como la del ejemplo anterior. Conserva ese respaldo original. Elige un nombre libre para el clúster derivado. No hace falta exportar claves ni indicar el comprobante al consultar la red.
+
+```sh
+pnpm --filter @tlatoani/backend db:local sync-init consulta respaldo
+pnpm --filter @tlatoani/backend db:local check consulta
+pnpm --filter @tlatoani/backend db:local refresh consulta
+pnpm --filter @tlatoani/backend db:local check consulta
+pnpm --filter @tlatoani/backend db:local preview consulta
+```
+
+- Ejecuta sync-init una sola vez. Restaura en un clúster distinto y añade una vista que exige conciliación. La comprobación inicial del respaldo ocurre antes de instalar esa vista. Las rondas del archivo quedan ocultas hasta verificar. Los laboratorios anteriores conservan su modo de archivo sin consulta RPC.
+- refresh requiere acceso HTTPS al RPC público de devnet. Consulta solo los seis recibos de src/history.json y las cuentas necesarias. Comprueba génesis, [estado finalizado](https://solana.com/developers/docs/rpc/http/getsignaturestatuses), mensajes firmados, slots, tiempos, programa, mercado, revisiones y compromiso final. Límite de 15 segundos por petición y un reintento tras 1,5 segundos ante HTTP 429 por operación. No descubre mercados ni transmite aperturas.
+- Al obtener el bloqueo, el proceso invalida las observaciones previas antes del RPC. Guarda por ronda únicamente las verificaciones completas. Si falla una ronda el comando termina con error y esa ronda queda sin verificar. Repite refresh cuando vuelva el servicio. Si el proceso no puede entrar al clúster, la última instantánea permanece intacta. Un historial descartado por el RPC puede impedir verificar de nuevo.
+- Abre http://127.0.0.1:3131/lectura. La fecha UTC identifica la última comprobación satisfactoria. Actualizar lectura vuelve a consultar PostgreSQL. No hay sondeo ni caducidad automática. Para volver a conciliar, detén el visor, repite refresh y arranca preview. El lector solo ve la vista pública. La 002 sigue sin apertura aunque se validen sus firmas.
+- La huella original cubre los datos de archivo. Las observaciones mutables se regeneran desde devnet. Para recuperar, usa sync-init con otro nombre y la copia anterior al seguimiento, seguido de refresh. No se admite backup del derivado ni se recuperan claves con este flujo.
+
+Prueba sin red con `pnpm --filter @tlatoani/backend test:sync`. Usa PostgreSQL temporal y respuestas simuladas a partir de transacciones públicas. Si se indica ARENA_ROUND_PROOF como en init también se prueba la transición de 001 entre visible y oculta. Sin comprobante debe seguir oculta incluso con firmas finalizadas.
