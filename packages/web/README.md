@@ -23,3 +23,26 @@ Tomamos la jerarquía, la claridad de las acciones y la moderación del movimien
 - Mantener áreas de activación de al menos 48 × 48 px CSS. Identificar la selección sin depender del color. Revisar texto normal a 4.5:1 y señales visuales esenciales a 3:1 como mínimo.
 - Probar movimiento reducido, texto ampliado y anchos contiguos a cada cambio de composición. Comprobar el recorte de la ilustración y las horas de las filas.
 - Revisar ambas vistas y comprobar que la vista previa omite datos de apertura en HTML, RSC y JavaScript del cliente.
+
+## Sesión 015 · Lectura local de la ronda 001
+
+La ruta dinámica `/lectura` solo recibe datos mediante el módulo `@tlatoani/backend/round-reader` desde un componente de servidor. La demo 002 sigue en `/` y enlaza con la lectura desde la guía. El selector de la demo no controla la ronda 001.
+
+Desde la raíz, con las dependencias instaladas, Node 26, pnpm 11 y PostgreSQL 16 con `initdb`, `pg_ctl` y `postgres` en PATH, deja libre el puerto 3131 y ejecuta:
+
+```sh
+pnpm --filter @tlatoani/web build
+pnpm --filter @tlatoani/backend test:reader
+pnpm --filter @tlatoani/backend test:reader --preview
+```
+
+El ejercicio crea un clúster efímero en un directorio privado de /tmp sin escucha TCP. Verifica las dos transacciones históricas de devnet con el CLI y RPC archivado. Sin comprobante externo, termina con el pronóstico oculto. Para comprobar la apertura, fija ARENA_ROUND_PROOF solo para el comando test:reader con la ruta absoluta al comprobante sintético de la ronda 001 fuera del repositorio. No lo copies a la aplicación, a public ni a variables NEXT_PUBLIC. Next recibe únicamente la ruta del socket como configuración de datos.
+
+Abre http://127.0.0.1:3131/lectura en modo preview. Ctrl+C finaliza el ejercicio y retira el clúster. Sin --preview la prueba incluye una petición tras detener PostgreSQL. Para repetir, detén primero la vista previa. Un arranque de Next sin el ejercicio devuelve «Lectura no disponible» en esa ruta.
+
+### Frontera de confianza
+
+- El sembrador escribe solo dentro del clúster desechable. Fija el registro esperado a partir del manifiesto y de las transacciones del ejercicio histórico. El visor tiene un rol distinto, sin permisos sobre tablas base, y ejecuta un SELECT de la vista con barrera de seguridad.
+- La vista compara final_predictions con el registro de referencia, excluye revisiones posteriores no fallidas y comprueba el reloj de PostgreSQL, la fecha de apertura, las referencias y el hash. Los triggers de v0.2 y el verificador del backend siguen controlando confirmaciones y aperturas. La vista no abre secretos.
+- El DTO contiene pregunta, cierre, indicador temporal, revisión, firma, instante de confirmación, slot, compromiso y estado del pronóstico. Solo incluye la probabilidad en la variante revelada. No se envían filas crudas, claves, sales, justificaciones ni datos de custodia.
+- Prueba de una ronda conocida en máquina local. El rol, el socket con autenticación de confianza local y la referencia del sembrador son exclusivos del entorno aislado. No instalar el SQL en bases compartidas. El diseño todavía no contempla sincronización de nuevas rondas, autenticación de producción ni verificación RPC en vivo.

@@ -10,7 +10,8 @@
     "test:restart": "node scripts/replay.mjs --restart",
     "round": "node scripts/round.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:reader": "node scripts/replay.mjs --reader"
   },
   "dependencies": {
     "@tlatoani/arena-client": "workspace:*",
@@ -19,5 +20,8 @@
   },
   "devDependencies": {
     "@types/pg": "8.23.1"
+  },
+  "exports": {
+    "./round-reader": "./src/round-reader.ts"
   }
 }

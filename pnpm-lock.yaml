@@ -72,6 +72,9 @@ importers:
       '@fontsource-variable/space-grotesk':
         specifier: 6.0.0
         version: 6.0.0
+      '@tlatoani/backend':
+        specifier: workspace:*
+        version: link:../backend
       next:
         specifier: 16.5.3
         version: 16.5.3(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

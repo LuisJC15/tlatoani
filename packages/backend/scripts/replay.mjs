@@ -1,5 +1,6 @@
 // Prueba optativa con PostgreSQL efímero y lecturas públicas de devnet.
 import { generateKeyPairSync, createHash, randomUUID } from "node:crypto";
+import { readerExercise } from "./reader.mjs";
 import { recoveryExercise } from "./restart.mjs";
 import { renameSync, writeFileSync } from "node:fs";
 import { reserveSignature } from "../src/submit.ts";
@@ -26,11 +27,13 @@ const cli = async (id, user = env.PGUSER) => {
 let db = new Client({ host, port: 55432, user: "postgres", database: "postgres" });
 const { market: m, agentId, agentKey, agentConfig, configHash, hashes } = round;
 const recovery = process.argv.includes("--restart") ? recoveryExercise(env,m.id,agentId) : null;
-if (recovery) env.NODE_OPTIONS = "--import=./scripts/archived-rpc.mjs";
+const reading = process.argv.includes("--reader");
+if (recovery || reading) env.NODE_OPTIONS = "--import=./scripts/archived-rpc.mjs";
 const pda = "8YqTWiRZqxKRe5RDo9FswuFSg1UsyZYqi9gcMTHtYPHy";
 
 const proof = process.env.ARENA_ROUND_PROOF
   ? JSON.parse(readFileSync(process.env.ARENA_ROUND_PROOF, "utf8")) : null;
+const reader = reading ? readerExercise(host,proof) : null;
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 3072 });
 const keyId = createHash("sha256").update(publicKey.export({type:"spki",format:"der"})).digest("hex");
 const privatePath = host + "/" + keyId + ".pem";
@@ -102,7 +105,8 @@ async function replay() {
     [m.id,m.season_id,m.question,m.category,m.opens_at,m.locks_at,m.resolution_spec.observe_at,
       m.resolves_at,m.resolution_spec,m.spec_hash,pda]);
 
-  await testStore();
+  if (reader) await reader.start(db,pda);
+  else await testStore();
   // Solo el sembrador reproduce la hora histórica. Se mantienen los triggers del DDL.
   await db.query(`CREATE SCHEMA replay;
     CREATE FUNCTION replay.now() RETURNS timestamptz LANGUAGE sql AS
@@ -130,6 +134,7 @@ async function replay() {
   assert.deepEqual(a,b);
   assert.equal(a.slot,String(first.slot));
   console.log(a);
+  await reader?.missing();
   if (proof) {
     writeFileSync(privatePath,privateKey.export({type:"pkcs8",format:"pem"}),{mode:0o600});
     // PostgreSQL solo conoce la primera, pero la PDA ya registra la segunda.
@@ -162,7 +167,8 @@ async function replay() {
     revision:i+1,commit_tx:t.signature,commit_slot:String(t.slot),committed_at:new Date(t.blockTime*1000),
   })));
   assert.deepEqual((await db.query("SELECT id FROM final_predictions")).rows,[{id:two}]);
-  console.log(recovery ? "OK PostgreSQL + evidencia archivada sin red" : "OK PostgreSQL + devnet");
+  console.log(recovery || reading ? "OK PostgreSQL + evidencia archivada sin red" : "OK PostgreSQL + devnet");
+  await reader?.hidden();
   if (!proof) {
     console.log("Sin comprobante externo. Se omite la prueba de apertura");
     return;
@@ -196,6 +202,10 @@ async function replay() {
   const [record] = revealed.rows;
   assert.equal(record.prediction_id,two);
   assert.ok(computeCommitment(record.payload,record.salt.toString("hex")) === hashes[1]);
+  if (reader) {
+    rmSync(privatePath);
+    await reader.verified(db);
+  }
   console.log("OK reveal concurrente e idempotente, solo revisión 2 y hash verificado");
 }
 
@@ -203,8 +213,14 @@ execFileSync("initdb",["-D",data,"-U","postgres","--auth=trust","--no-locale","-
 execFileSync("pg_ctl",["-D",data,"-l",host+"/log","-o","-k "+host+" -h '' -p 55432 -c log_min_error_statement=panic -c log_parameter_max_length_on_error=0","start"]);
 try {
   await replay();
+  if (reader && process.argv.includes("--preview")) await reader.preview();
 } finally {
   await db.end();
   execFileSync("pg_ctl",["-D",data,"-m","fast","stop"]);
-  rmSync(host,{recursive:true});
+  try {
+    if (reader && !process.argv.includes("--preview")) await reader.offline();
+  } finally {
+    await reader?.close();
+    rmSync(host,{recursive:true});
+  }
 }

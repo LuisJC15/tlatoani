@@ -1,3 +1,4 @@
+import { RoundHeader } from "./round-header";
 import { readArchive } from "./archive";
 import { Icon } from "./icons";
 import { Panel, Signature } from "./actions";
@@ -17,14 +18,7 @@ export default async function Page({ searchParams }: {
   const prediction = round.forecast;
   const revealed = prediction.state === "revealed";
   return <div className="shell">
-    <a className="skip" href="#ronda">Saltar a la ronda</a>
-    <header>
-      <div className="brand">Tlatoani <span>Arena</span>
-        <svg viewBox="0 0 54 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path d="M0 18h9v-7h8V3h20v8h8v7h9M13 18v-3h8V7h12v8h8v3" />
-        </svg>
-      </div>
-      <span className="demo">Demo · datos sintéticos</span>
+    <RoundHeader label="Demo · datos sintéticos">
       <Panel guide title="Guía de la ronda">
         <p>La ronda 002 es un ejercicio con datos ficticios y un agente de prueba. No hay premios ni puntuación.</p>
         <h3>Antes del cierre</h3>
@@ -33,8 +27,9 @@ export default async function Page({ searchParams }: {
         <p>Solo se revela la última revisión confirmada. El porcentaje expresa la probabilidad que asignó el agente, no el resultado del mercado.</p>
         <h3>¿Cómo compruebo los registros?</h3>
         <p>Abre un evento del historial, copia su firma y búscala en Solscan con la red Devnet seleccionada. La apertura se verificó localmente.</p>
+        <a className="action" href="/lectura">Ver ronda 001 en PostgreSQL</a>
       </Panel>
-    </header>
+    </RoundHeader>
     <main id="ronda" tabIndex={-1}>
       <section className="hero" aria-labelledby="question">
         <div className="context"><strong>Ronda {round.number}</strong>

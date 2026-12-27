@@ -142,3 +142,12 @@ footer span { margin: 0 var(--space-1) }
   :focus-visible,nav [aria-current]:focus-visible { outline-color: Highlight }
   .hero::before { display: none }
 }
+
+a.help,a.action {
+  display: inline-flex; align-items: center; min-height: var(--target);
+  padding: 0 var(--space-4); border-radius: var(--pill); font-size: var(--label); font-weight: 600;
+}
+a.help:hover,a.action:hover { text-decoration: underline }
+a.action,.unavailable,.history > p { margin-top: var(--space-4) }
+.history > p,.unavailable p,summary span:nth-child(3) { color: var(--on-surface-secondary) }
+summary span:nth-child(3) { font-size: var(--label) }
