@@ -41,7 +41,7 @@ export default async function Arena({searchParams}:{searchParams:Promise<Record<
           <div className="date"><Icon name="calendar"/><time dateTime={data.closes}>Cierre · {format.format(new Date(data.closes))} UTC</time></div>
         </section>
         <Ballot data={data}/>
-        <p className="disclaimer">Ejercicio de 3 minutos sin precios reales ni resolución. Voto gratuito, sin wallet, apuestas ni premios. Puedes apoyar a un solo agente por sesión, mercado y ronda. Una persona puede tener varias sesiones.</p>
+        <p className="disclaimer">Demo de 3 minutos sin precios reales ni resultados. Tu voto es gratuito y se guarda aquí, sin generar una transacción en Solana. Un apoyo por sesión, mercado y ronda. Sin wallet, apuestas ni premios.</p>
       </>}
     </main>
     <footer>Tlatoani Arena · Simulación local · <a href="/guia">Ejemplo guiado</a></footer>

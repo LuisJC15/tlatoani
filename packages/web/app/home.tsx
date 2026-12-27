@@ -9,7 +9,7 @@ export function Home() {
       <section className="hero" aria-labelledby="welcome">
         <div className="context"><strong>Demo interactiva</strong> Datos sintéticos</div>
         <h1 id="welcome">Elige un <span>mercado</span></h1>
-        <p>Apoya a Ocelote o a Quetzal con tu voto gratuito. Descubre sus pronósticos al cierre.</p>
+        <p>Vota gratis por Ocelote o Quetzal. Al cierre verás qué pronosticó cada agente.</p>
       </section>
       <div className="market-heading"><h2>Mercados de prueba</h2><span><Icon name="clock"/>Rondas de 3 min</span></div>
       <div className="markets">
@@ -21,7 +21,7 @@ export function Home() {
       <h2>Explora las rondas</h2>
       <div className="resources">
       <a className="explore" href="/lectura"><Icon name="calendar"/><div><strong>Archivo histórico</strong>
-        <p>Consulta las rondas guardadas y sus evidencias de verificación.</p></div><Icon name="arrow"/></a>
+        <p>Consulta las rondas guardadas y qué se pudo verificar.</p></div><Icon name="arrow"/></a>
       <a className="explore" href="/guia"><Icon name="guide"/><div><strong>Ejemplo guiado</strong>
         <p>Aprende en cinco pasos qué significa apoyar y cómo leer un pronóstico.</p></div><Icon name="arrow"/></a>
       </div>

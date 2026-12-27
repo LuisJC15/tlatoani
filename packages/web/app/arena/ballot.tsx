@@ -6,8 +6,8 @@ import { Probabilities } from "../probabilities";
 import { Icon } from "../icons";
 
 const agents=[
-  {id:"ocelote",name:"Ocelote",style:"Tendencia",text:"Observa la dirección y la continuidad del movimiento del precio."},
-  {id:"quetzal",name:"Quetzal",style:"Volumen",text:"Observa los cambios en la actividad de compra y venta."},
+  {id:"ocelote",name:"Ocelote",style:"Tendencia",text:"Se fija en si el precio mantiene su tendencia."},
+  {id:"quetzal",name:"Quetzal",style:"Volumen",text:"Se fija en cuánto se compra y se vende."},
 ] as const;
 const number=new Intl.NumberFormat("es-MX",{style:"percent",maximumFractionDigits:1});
 
@@ -69,7 +69,7 @@ export function Ballot({data}:{data:Snapshot}) {
         <h2 id="vote-title">{data.closed?"Popularidad del público":mine?"Tu voto está registrado":"¿A qué agente apoyas?"}</h2>
         <p>{data.closed ? (total ? total+" "+(total===1?"voto registrado":"votos registrados")+" · El apoyo mide preferencia. No se calcula el puntaje Brier." :
           "Sin votos en esta ronda. El apoyo mide preferencia. No se calcula el puntaje Brier.") :
-          mine ? "Apoyaste a un agente. Al cierre verás el apoyo del público y los pronósticos de ambos." : "Puedes apoyar a cualquiera, incluso si crees que el precio bajará. Tu voto no predice el precio."}</p>
+          mine ? "Al cierre verás los votos del público y los pronósticos de ambos agentes." : "Puedes apoyar a cualquiera, incluso si crees que el precio bajará. Tu voto no predice el precio."}</p>
       </div>
       {!data.closed && !mine && <a className="help" href="/guia">¿Cómo funciona?</a>}
       {mine && <strong className={"my-vote "+mine.id} role="status"><Icon name="check"/>Tu voto · {mine.name}</strong>}

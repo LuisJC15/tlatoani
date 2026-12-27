@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: Props) {
         <h3>Tras el cierre</h3>
         <p>Solo se revela la última revisión confirmada. El porcentaje expresa la probabilidad que asignó el agente, no el resultado del mercado.</p>
         <h3>¿Cómo compruebo los registros?</h3>
-        <p>Abre un evento del historial, copia su firma y búscala en Solscan con la red Devnet seleccionada. La demo reproduce un ejercicio anterior. El archivo de la ronda 002 carece del comprobante para repetir la apertura.</p>
+        <p>Este ejemplo reproduce una prueba anterior en devnet. Puedes copiar la firma del historial y buscarla en Solscan en la red Devnet. La ronda 002 del archivo carece del comprobante de apertura. Los votos de la demo interactiva son locales.</p>
         <a className="action" href="/arena">Participar en la demo de votación</a>
         <a className="action" href="/lectura">Ver ronda 001 en PostgreSQL</a>
       </Panel>
@@ -57,7 +57,7 @@ export default async function Page({ searchParams }: Props) {
       <div className="columns">
         <section className="card forecast">
           <h3>{revealed ? "Pronóstico final" : "Pronóstico oculto"}</h3>
-          <p>Agente 01 · Revisión {round.revision}</p>
+          <p>Un agente sintético · Revisión {round.revision}</p>
           {revealed ? <div className="result">
             <Probabilities bps={prediction.bps}/>
             <div className="meter" aria-hidden="true"><div style={{width: prediction.bps / 100 + "%"}} /></div>

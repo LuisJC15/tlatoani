@@ -5,16 +5,17 @@ body {
   margin: 0;
   background: var(--surface);
   color: var(--on-surface);
-  font: var(--body)/1.5 'Space Grotesk Variable', sans-serif;
+  font: var(--body)/1.56 'Space Grotesk Variable', sans-serif;
   overflow-wrap: anywhere;
 }
 h1,h2,h3,p,ol { margin: 0 }
-h1,h2,h3 { line-height: 1.16; letter-spacing: -.03em; font-weight: 600 }
-h1 { font-size: var(--display); max-width: 17ch; margin: var(--space-4) 0; text-wrap: balance }
+h1,h2,h3 { line-height: 1.22; letter-spacing: -.022em; font-weight: 600; text-wrap: balance }
+p { text-wrap: pretty }
+h1 { font-size: var(--display); max-width: 17ch; margin: var(--space-4) 0; line-height: 1.14; letter-spacing: -.035em }
 h2 { font-size: var(--headline) }
 h3 { font-size: var(--title) }
 svg { width: 20px; height: 20px; flex: none }
-time { font-variant-numeric: tabular-nums }
+time,.context,.demo,.rounds,.share,.formula,.lesson dl,.history summary,.forecast > p { font-variant-numeric: tabular-nums }
 a,button { color: inherit; text-decoration: none }
 button,summary { cursor: pointer }
 button,nav a,.skip {
@@ -55,7 +56,7 @@ main { container-type: inline-size }
 }
 .context,.date { font-size: var(--label); color: var(--on-surface-secondary) }
 .context { flex-wrap: wrap }
-.context strong { letter-spacing: .12em; text-transform: uppercase; padding-right: var(--space-2); border-right: 1px solid var(--outline) }
+.context strong { letter-spacing: .08em; text-transform: uppercase; padding-right: var(--space-2); border-right: 1px solid var(--outline) }
 .context svg,.date svg { width: 17px }
 .switcher { margin: var(--space-6) 0 var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: space-between; align-items: center }
 nav {
@@ -72,7 +73,7 @@ nav [aria-current]:focus-visible { outline-color: var(--on-primary) }
 .card,dialog { border-radius: var(--radius); border: 1px solid var(--divider); background: var(--surface-container); padding: var(--space-4); min-width: 0 }
 .forecast { background: radial-gradient(ellipse at 90% 0%,#20152f,transparent 65%),var(--surface-container) }
 .forecast > p,.result,.hidden,.proof,.more,footer,summary time { color: var(--on-surface-muted) }
-.forecast > p { margin-top: var(--space-1) }
+.forecast > p { margin-top: var(--space-2); color: var(--on-surface-secondary) }
 .result,.hidden { margin: var(--space-4) 0 var(--space-6); color: var(--on-surface-secondary) }
 .meter { margin-top: var(--space-4); height: 8px; border-radius: var(--pill); overflow: hidden; background: var(--divider) }
 .meter div { height: 100%; border-radius: inherit; background: var(--primary) }
@@ -181,7 +182,7 @@ html { scroll-padding-top: 136px }
 .back span { font-size: 1.3rem }
 .back:hover,.brand:hover { text-decoration: underline }
 .trail + main > :is(.rounds,.hero,.switcher):first-child { margin-top: 8px }
-.home .hero p { max-width: min(40ch,100%); color: var(--on-surface-secondary); padding-bottom: 12px }
+.home .hero p { font-size: clamp(1rem,1.5vw,1.125rem); max-width: min(42ch,100%); color: var(--on-surface-secondary); padding-bottom: 12px }
 .home h2 { margin: 28px 0 16px; font-size: var(--title) }
 .markets { display: grid; gap: 12px }
 .market { --accent: var(--primary); padding: 16px; background: linear-gradient(115deg,#1c142a,var(--surface-container)) }
@@ -194,6 +195,9 @@ html { scroll-padding-top: 136px }
 .explore { border-top: 1px solid var(--divider); padding: 16px 4px }
 .explore:hover strong { color: var(--primary) }
 .explore > svg { color: var(--primary) }
+@media (max-width: 26rem) {
+  .global a,.market-heading span,.rounds a,.context,.date { font-size: var(--compact) }
+}
 @media (min-width: 46rem) {
   html { scroll-padding-top: 88px }
   .topbar { padding: 12px 0 }
@@ -215,7 +219,7 @@ html { scroll-padding-top: 136px }
 .probabilities > div + div { border-inline-start: 1px solid var(--divider); padding-inline-start: 12px }
 .probabilities :is(strong,b) {
   display: block; font-size: clamp(1.625rem,3.5vw,2.75rem); line-height: 1.15;
-  font-weight: 600; letter-spacing: -.045em; font-variant-numeric: tabular-nums;
+  font-weight: 600; letter-spacing: -.025em; font-variant-numeric: tabular-nums;
   color: var(--on-surface); margin-top: 4px;
 }
 .result .probabilities strong { color: var(--primary) }
@@ -226,7 +230,7 @@ html { scroll-padding-top: 136px }
   box-shadow: inset 0 1px 0 #ffffff0a,0 16px 36px -28px #734eb075;
 }
 .home h1 span { color: var(--focus) }
-.home h1,.audience h1 { letter-spacing: -.04em; line-height: 1.08 }
+.home h1,.audience h1 { letter-spacing: -.035em; line-height: 1.13 }
 .home h1 { font-size: clamp(2.125rem,4.3vw,3.5rem) }
 .market-heading,.market-heading span { display: flex; align-items: center; gap: 8px }
 .market-heading { margin: 28px 0 16px; justify-content: space-between; flex-wrap: wrap }

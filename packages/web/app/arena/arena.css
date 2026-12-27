@@ -5,7 +5,7 @@
 .vote-heading,.profile,.decision,.share { display: flex; align-items: center; gap: var(--space-4) }
 .vote-heading,.share { justify-content: space-between; flex-wrap: wrap }
 .vote-heading { margin: var(--space-6) 0 var(--space-4) }
-.vote-heading p { margin-top: var(--space-1) }
+.vote-heading p { margin-top: var(--space-2); max-width: 65ch }
 .ballot p,.profile span,.locked,.disclaimer { color: var(--on-surface-secondary) }
 .competitors { display: grid; gap: var(--space-4) }
 .competitor { display: flex; flex-direction: column; gap: var(--space-4); }
@@ -14,7 +14,7 @@
 .competitor.selected { border-color: var(--tone); box-shadow: 0 0 24px color-mix(in srgb,var(--tone) 9%,transparent) }
 .emblem { color: var(--tone); width: 56px; height: 56px; padding: 8px; border-radius: 16px; background: var(--tile) }
 .profile h3 { font-size: 1.5rem }
-.profile span,.disclaimer,.vote-heading p,.prediction { font-size: var(--label) }
+.profile span,.disclaimer,.prediction { font-size: var(--label) }
 .competitor .action { margin-top: auto; color: var(--on-primary); background: var(--tone); font-size: var(--body) }
 .competitor .action:hover,.decision .action:hover { box-shadow: inset 0 0 0 100vmax #fff2 }
 .competitor .action:active { box-shadow: inset 0 0 0 100vmax #0002 }
@@ -27,13 +27,13 @@
 .decision { margin-top: var(--space-6); flex-wrap: wrap; justify-content: flex-end }
 .decision button:disabled { opacity: .75 }
 .ballot [role="alert"] { color: var(--warning) }
-.disclaimer { margin: var(--space-6) 0; max-width: 90ch }
+.disclaimer { margin: var(--space-6) 0; max-width: 78ch }
 .audience footer a { display: inline-flex; min-height: var(--target); align-items: center; color: var(--primary); text-decoration: underline }
 @media (min-width: 46rem) {
   .competitors { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-6) }
   .competitor.card { padding-bottom: var(--space-6) }
 }
-.audience .vote-heading h2 { letter-spacing: -.03em }
+.audience .vote-heading h2 { letter-spacing: -.022em }
 .audience .phase { color: var(--focus) }
 .competitor {
   background: radial-gradient(ellipse at 0 0,var(--tile),transparent 80%),var(--surface-container);
@@ -56,7 +56,7 @@
 .market-selector a { flex: 1 1 4.5rem; border-radius: 16px }
 .market-selector .market-label { flex-direction: column; gap: 6px; font-size: var(--label) }
 .market-selector img { width: 32px; height: 32px; padding: 4px; border-radius: 8px; background: var(--surface) }
-.market-selector small { color: inherit; display: block; font-size: .8125rem }
+.market-selector small { color: inherit; display: block; font-size: var(--compact) }
 .market-selector [aria-current] { color: var(--focus); background: var(--primary-container); box-shadow: inset 0 0 0 2px var(--primary) }
 .market-selector [aria-current]:focus-visible { outline-color: var(--focus); outline-offset: 2px }
 @media (min-width: 46rem) {

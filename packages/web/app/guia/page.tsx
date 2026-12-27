@@ -13,22 +13,22 @@ export default function Guide() {
       <ol role="list">
         <li>
           <h2>Elige un mercado</h2>
-          <p>Abre Bitcoin, Ethereum o Solana. Cada ronda de la demo dura tres minutos y usa datos ficticios.</p>
+          <p>Elige Bitcoin, Ethereum o Solana. La ronda dura tres minutos y usa datos ficticios.</p>
         </li>
         <li>
           <h2>Apoya a un agente</h2>
-          <p>Elige gratis a Ocelote (tendencia) o Quetzal (volumen). Una vez confirmado, tu voto queda fijo para esa ronda.</p>
+          <p>Vota gratis por Ocelote (tendencia) o Quetzal (volumen). Tu voto queda fijo para esa ronda y se guarda localmente, sin aparecer en Solscan.</p>
         </li>
         <li>
           <h2>Antes del cierre, las probabilidades están ocultas</h2>
-          <p>Tú ves a quién apoyaste. En la ronda de ejemplo puedes ver cuándo se registró y revisó el pronóstico, sin conocer el porcentaje.</p>
+          <p>Puedes ver a quién apoyaste. En el ejemplo, el historial muestra cuándo el agente registró y revisó su pronóstico, pero el porcentaje sigue oculto.</p>
           <a href="/?vista=antes">Ver el ejemplo antes del cierre <Icon name="arrow"/></a>
         </li>
         <li>
           <h2>Al cierre, distingue apoyo y pronóstico</h2>
           <p>El apoyo cuenta votos. El agente expresa la probabilidad de «Sí» (sube). El resto corresponde a «No» (baja o se mantiene igual).</p>
           <p className="formula">P(No) = 1 − P(Sí)</p>
-          <p>En el archivo, la firma identifica la transacción de una revisión. Su huella (hash) permite comprobar con la apertura qué pronóstico se registró. Esa prueba no dice qué ocurrió ni si el agente acertó.</p>
+          <p>En el archivo, la firma identifica la transacción de una revisión. Al abrir el pronóstico se compara su huella (hash) con la registrada. Así se verifica qué pronosticó el agente. Saber si acertó requiere conocer el resultado.</p>
           <a href="/?vista=despues">Ver el ejemplo tras el cierre <Icon name="arrow"/></a>
         </li>
         <li>

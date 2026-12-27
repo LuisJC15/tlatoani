@@ -40,7 +40,7 @@ export default async function Reading({ searchParams }: {
       </section> : round.source === "unverified" ? <section className="card unavailable">
         <div className="context"><strong>Ronda {round.code}</strong><Icon name="lock" />No revelada</div>
         <h1>Falta el comprobante de apertura</h1>
-        <p>El registro histórico no permite verificar el pronóstico en esta base. La demo es independiente.</p>
+        <p>Falta la información necesaria para comprobar el porcentaje. La firma por sí sola no lo revela.</p>
       </section> : <>
         <section className="hero" aria-labelledby="question">
           <div className="context"><strong>{round.source === "fixture" ? "Prueba local" : "Ronda " + round.code}</strong>
@@ -59,7 +59,9 @@ export default async function Reading({ searchParams }: {
         <div className="columns">
           <section className="card forecast">
             <h3>{round.forecast.state === "revealed" ? "Pronóstico final" : "Pronóstico oculto"}</h3>
-            <p>Revisión {round.revision}</p>
+            <p>{round.source === "archive" && round.code === "001" && round.revision === 2
+              ? <>Participó <strong>un solo agente sintético</strong>. «Revisión 2» es la segunda versión de su pronóstico.</>
+              : <>Revisión {round.revision}</>}</p>
             {round.forecast.state === "revealed" ? <div className="result">
               <Probabilities bps={round.forecast.bps}/>
               <div className="meter" aria-hidden="true"><div style={{width: round.forecast.bps / 100 + "%"}} /></div>
@@ -73,10 +75,10 @@ export default async function Reading({ searchParams }: {
           <section className="card history">
             {round.source === "archive" ? <>
               <h3>Evidencia de devnet</h3>
-              <p>La firma corresponde a una transacción histórica. PostgreSQL comprueba la apertura por separado.</p>
+              <p>La firma identifica la transacción que registró esta revisión. Para verificar el porcentaje se comprueba la huella al abrir el pronóstico. La firma no demuestra que el agente acertara.</p>
             </> : <>
               <h3>Prueba sintética local</h3>
-              <p>El compromiso se comprueba en PostgreSQL. Este ejemplo no tiene transacciones en Solana.</p>
+              <p>La verificación se hace en la base local. Este ejemplo no genera transacciones en Solana.</p>
             </>}
             <ol>
               {round.source === "archive" && <li><details><summary><span className="marker"><Icon name="edit" /></span>
