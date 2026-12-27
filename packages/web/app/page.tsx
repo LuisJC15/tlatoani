@@ -1,3 +1,4 @@
+import { Probabilities } from "./probabilities";
 import { Home } from "./home";
 import { RoundHeader } from "./round-header";
 import { readArchive } from "./archive";
@@ -7,7 +8,6 @@ import { Panel, Signature } from "./actions";
 const date = new Intl.DateTimeFormat("es-MX", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
-const percent = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
 
 type Props = { searchParams: Promise<{ vista?: string | string[] }> };
 
@@ -58,8 +58,7 @@ export default async function Page({ searchParams }: Props) {
           <h3>{revealed ? "Pronóstico final" : "Pronóstico oculto"}</h3>
           <p>Agente 01 · Revisión {round.revision}</p>
           {revealed ? <div className="result">
-            <strong>{percent.format(prediction.bps / 100)}<span> %</span></strong>
-            Probabilidad de «sí»
+            <Probabilities bps={prediction.bps}/>
             <div className="meter" aria-hidden="true"><div style={{width: prediction.bps / 100 + "%"}} /></div>
           </div> : <div className="hidden"><Icon name="lock" /><p>Tras el cierre se mostrará la última revisión verificada.</p></div>}
           <div className="proof">

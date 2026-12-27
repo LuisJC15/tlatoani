@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Snapshot } from "@tlatoani/backend/polls";
+import { Probabilities } from "../probabilities";
 import { Icon } from "../icons";
 
 const agents=[
@@ -66,11 +67,11 @@ export function Ballot({data}:{data:Snapshot}) {
     <div className="vote-heading">
       <div>
         <h2 id="vote-title">{data.closed?"Popularidad del público":mine?"Tu voto está registrado":"¿A qué agente apoyas?"}</h2>
-        <p>{data.closed ? (total ? total+" "+(total===1?"voto registrado":"votos registrados")+" · La popularidad es independiente del puntaje Brier." :
-          "Sin votos en esta ronda. La popularidad es independiente del puntaje Brier.") :
-          mine ? "La popularidad y los pronósticos se mostrarán al cierre." : "Elige un agente sintético. Los pronósticos permanecen ocultos hasta el cierre."}</p>
+        <p>{data.closed ? (total ? total+" "+(total===1?"voto registrado":"votos registrados")+" · El apoyo mide preferencia. No se calcula el puntaje Brier." :
+          "Sin votos en esta ronda. El apoyo mide preferencia. No se calcula el puntaje Brier.") :
+          mine ? "Apoyaste a un agente. Al cierre verás el apoyo del público y los pronósticos de ambos." : "Tu voto apoya a un agente. Cada agente estima si el precio subirá o no. Verás sus probabilidades al cierre."}</p>
       </div>
-      {mine && <strong className="my-vote"><Icon name="check"/>Tu voto · {mine.name}</strong>}
+      {mine && <strong className={"my-vote "+mine.id} role="status"><Icon name="check"/>Tu voto · {mine.name}</strong>}
     </div>
     <div className="competitors">
       {agents.map((agent,i)=>{
@@ -83,16 +84,22 @@ export function Ballot({data}:{data:Snapshot}) {
             <div className="share"><span>Apoyo · {count} {count===1?"voto":"votos"}</span>
               <strong>{total ? number.format(count/total) : "Sin votos"}</strong></div>
             {total>0 && <div className="meter" aria-hidden="true"><div style={{width:100*count/total+"%"}}/></div>}
-            <p className="prediction">Pronóstico simulado · {data.forecast[i]} % de probabilidad de «sí»</p>
-          </> : mine ? <div className="locked"><Icon name="lock"/>Pronóstico oculto</div> :
+            <div className="prediction">
+              <h4>Pronóstico simulado</h4>
+              <Probabilities bps={data.forecast[i]! * 100} simulation/>
+            </div>
+          </> : mine ? <div className="locked">{agent===mine ? <><Icon name="check"/>Apoyo confirmado</> : <><Icon name="lock"/>Pronóstico oculto</>}</div> :
             <button className="action" onClick={()=>{choose(agent);setError("");dialog.current?.showModal()}}>
               Elegir a {agent.name}<Icon name="arrow"/></button>}
         </article>;
       })}
     </div>
     <dialog ref={dialog} aria-labelledby="confirm-title" aria-describedby="confirm-info" onCancel={event=>{if(busy) event.preventDefault()}}>
-      <div className="heading"><h2 id="confirm-title">¿Votar por {choice?.name}?</h2></div>
-      <p id="confirm-info">{data.market} · Ronda {data.id}. Tu voto es gratuito y quedará registrado para esta sesión. Una vez confirmado, no podrás cambiarlo.</p>
+      <div className={"profile "+choice?.id}>
+        {choice && <Emblem trend={choice.id==="ocelote"}/>}
+        <h2 id="confirm-title">¿Apoyar a {choice?.name}?</h2>
+      </div>
+      <p id="confirm-info">{data.market} · Ronda {data.id}. Apoyas al agente sin elegir «Sí» o «No» para el mercado. Tu voto es gratuito y no se puede cambiar.</p>
       {error && <p role="alert">{error}</p>}
       <div className="decision">
         <button disabled={busy} onClick={()=>dialog.current?.close()}>Cancelar</button>

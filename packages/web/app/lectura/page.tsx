@@ -1,3 +1,4 @@
+import { Probabilities } from "../probabilities";
 import "server-only";
 import { readLocalRound } from "@tlatoani/backend/round-reader";
 import { Signature } from "../actions";
@@ -10,7 +11,6 @@ export const metadata = { title: "Archivo histórico · Tlatoani Arena" };
 const time = new Intl.DateTimeFormat("es-MX", {
   timeZone: "UTC", dateStyle: "medium", timeStyle: "medium", hourCycle: "h23",
 });
-const percent = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
 
 export default async function Reading({ searchParams }: {
   searchParams: Promise<{ ronda?: string | string[] }>;
@@ -61,8 +61,7 @@ export default async function Reading({ searchParams }: {
             <h3>{round.forecast.state === "revealed" ? "Pronóstico final" : "Pronóstico oculto"}</h3>
             <p>Revisión {round.revision}</p>
             {round.forecast.state === "revealed" ? <div className="result">
-              <strong>{percent.format(round.forecast.bps / 100)}<span> %</span></strong>
-              Probabilidad de «sí»
+              <Probabilities bps={round.forecast.bps}/>
               <div className="meter" aria-hidden="true"><div style={{width: round.forecast.bps / 100 + "%"}} /></div>
             </div> : <div className="hidden"><Icon name="lock" />
               <p>Sin apertura verificada disponible para mostrar.</p>

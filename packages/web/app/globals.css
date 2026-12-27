@@ -74,8 +74,6 @@ nav [aria-current]:focus-visible { outline-color: var(--on-primary) }
 .forecast > p,.result,.hidden,.proof,.more,footer,summary time { color: var(--on-surface-muted) }
 .forecast > p { margin-top: var(--space-1) }
 .result,.hidden { margin: var(--space-4) 0 var(--space-6); color: var(--on-surface-secondary) }
-.result strong { display: block; font-size: 4rem; line-height: 1.06; letter-spacing: -.06em; color: var(--primary); font-weight: 600 }
-.result strong span { font-size: .64em }
 .meter { margin-top: var(--space-4); height: 8px; border-radius: var(--pill); overflow: hidden; background: var(--divider) }
 .meter div { height: 100%; border-radius: inherit; background: var(--primary) }
 .hidden { min-height: 116px; display: grid; align-content: center; gap: var(--space-3) }
@@ -134,7 +132,6 @@ footer span { margin: 0 var(--space-1) }
   .columns { grid-template-columns: 40% 1fr; gap: var(--space-6) }
   .switcher { margin: var(--space-8) 0 var(--space-6) }
   .forecast { min-height: 334px; display: flex; flex-direction: column }
-  .result strong { font-size: 4.5rem }
   .proof { margin-top: auto }
 }
 @media (forced-colors: active) {
@@ -213,4 +210,48 @@ html { scroll-padding-top: 136px }
 @container (min-width: 34rem) {
   .home .hero p { width: 50%; padding-bottom: 0 }
   .home .hero h1 { max-width: 54% }
+}
+
+/* La probabilidad y su complemento comparten peso visual y unidad. */
+.probabilities {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,7rem),1fr));
+  gap: 12px; color: var(--on-surface-secondary); font-size: var(--label);
+}
+.probabilities > div { min-width: 0; display: flex; flex-direction: column; justify-content: space-between }
+.probabilities > div + div { border-inline-start: 1px solid var(--divider); padding-inline-start: 12px }
+.probabilities :is(strong,b) {
+  display: block; font-size: clamp(1.625rem,3.5vw,2.75rem); line-height: 1.15;
+  font-weight: 600; letter-spacing: -.045em; font-variant-numeric: tabular-nums;
+  color: var(--on-surface); margin-top: 4px;
+}
+.result .probabilities strong { color: var(--primary) }
+.probabilities :is(strong,b) span { font-size: .68em }
+.home .hero,.audience .hero {
+  border-color: #45325f;
+  background: radial-gradient(ellipse at 0 0,#291946,transparent 70%),#0c0914;
+  box-shadow: inset 0 1px 0 #ffffff0a,0 16px 36px -28px #734eb075;
+}
+.home h1 span { color: var(--focus) }
+.home h1,.audience h1 { letter-spacing: -.04em; line-height: 1.08 }
+.home h1 { font-size: clamp(2.125rem,4.3vw,3.5rem) }
+.market-heading,.market-heading span { display: flex; align-items: center; gap: 8px }
+.market-heading { margin: 28px 0 16px; justify-content: space-between; flex-wrap: wrap }
+.market-heading h2 { margin: 0 }
+.market-heading span { font-size: var(--label); color: var(--on-surface-secondary) }
+.market-heading svg { width: 16px }
+.market {
+  border-color: color-mix(in srgb,var(--accent) 24%,var(--surface));
+  box-shadow: inset 0 1px 0 #ffffff08,0 6px 16px #0002;
+  gap: 16px;
+}
+.market > span { box-shadow: 0 0 20px color-mix(in srgb,var(--accent) 13%,transparent) }
+.market small { font-weight: 600; letter-spacing: .08em; color: var(--accent) }
+.market:hover,.market:focus-visible { box-shadow: inset 0 0 0 1px var(--accent) }
+.resources { display: grid; gap: 0 24px }
+.explore { gap: 16px }
+.explore > svg:first-child { width: 40px; height: 40px; background: var(--surface-raised); border-radius: 12px; padding: 10px }
+@media (min-width: 46rem) {
+  .resources { grid-template-columns: 1fr 1fr }
+  .market { padding: 24px 16px }
+  .market strong { font-size: 1.375rem }
 }

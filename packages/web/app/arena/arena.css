@@ -8,19 +8,22 @@
 .vote-heading p { margin-top: var(--space-1) }
 .ballot p,.profile span,.locked,.disclaimer { color: var(--on-surface-secondary) }
 .competitors { display: grid; gap: var(--space-4) }
-.competitor { display: flex; flex-direction: column; gap: var(--space-4); --tone: var(--primary); --tile: var(--primary-container) }
+.competitor { display: flex; flex-direction: column; gap: var(--space-4); }
+.ocelote { --tone: var(--primary); --tile: var(--primary-container) }
 .quetzal { --tone: #97dedb; --tile: #102929 }
-.competitor.selected { border-color: var(--tone) }
+.competitor.selected { border-color: var(--tone); box-shadow: 0 0 24px color-mix(in srgb,var(--tone) 9%,transparent) }
 .emblem { color: var(--tone); width: 56px; height: 56px; padding: 8px; border-radius: 16px; background: var(--tile) }
 .profile h3 { font-size: 1.5rem }
 .profile span,.disclaimer,.vote-heading p,.prediction { font-size: var(--label) }
-.competitor .action { margin-top: auto; color: var(--tone); background: var(--tile) }
+.competitor .action { margin-top: auto; color: var(--on-primary); background: var(--tone); font-size: var(--body) }
+.competitor .action:hover,.decision .action:hover { box-shadow: inset 0 0 0 100vmax #fff2 }
+.competitor .action:active { box-shadow: inset 0 0 0 100vmax #0002 }
 .competitor .meter { margin: -8px 0 0 }
 .competitor .meter div { background: var(--tone) }
 .share,.locked,.prediction { border-top: 1px solid var(--divider); padding-top: var(--space-4) }
 .share,.locked { margin-top: auto }
 .share strong { color: var(--tone); font-size: var(--title) }
-.my-vote { color: var(--primary) }
+.my-vote { color: var(--tone); background: var(--tile); padding: 8px 16px; border-radius: var(--pill) }
 .decision { margin-top: var(--space-6); flex-wrap: wrap; justify-content: flex-end }
 .decision button:disabled { opacity: .75 }
 .ballot [role="alert"] { color: var(--warning) }
@@ -29,4 +32,23 @@
 @media (min-width: 46rem) {
   .competitors { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-6) }
   .competitor.card { padding-bottom: var(--space-6) }
+}
+.audience .vote-heading h2 { letter-spacing: -.03em }
+.audience .phase { color: var(--focus) }
+.competitor {
+  background: radial-gradient(ellipse at 0 0,var(--tile),transparent 80%),var(--surface-container);
+  border-color: color-mix(in srgb,var(--tone) 25%,var(--surface)); box-shadow: inset 0 1px 0 #ffffff08;
+}
+.profile h3 { letter-spacing: -.025em }
+.profile span,.selected .locked { color: var(--tone) }
+.emblem { border: 1px solid color-mix(in srgb,var(--tone) 40%,var(--tile)) }
+.prediction { background: var(--surface); padding: 16px; border-radius: 14px; border: 1px solid var(--divider) }
+.prediction h4 { margin: 0 0 12px; font-size: var(--body); color: var(--on-surface) }
+.prediction .probabilities :is(strong,b) { font-size: clamp(1.5rem,3vw,2rem) }
+.ballot dialog { border-color: var(--outline) }
+.ballot dialog .profile { margin-bottom: 16px }
+.decision .action { color: var(--on-primary); background: var(--primary) }
+@media (min-width: 46rem) {
+  .vote-heading { margin-top: 32px }
+  .competitors { gap: 20px }
 }
