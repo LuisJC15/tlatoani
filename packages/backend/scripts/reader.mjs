@@ -93,10 +93,11 @@ export function readerExercise(host, proof, seedOnly = false) {
     ready = true;
   }
 
-  async function startWeb() {
+  async function startWeb(pollSocket) {
+    if (pollSocket) console.log("Demo interactiva "+base+"/arena");
     web = spawn(process.execPath,["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p","3131"],{
       cwd:new URL("../../web/",import.meta.url), stdio:"inherit",
-      env:{PATH:process.env.PATH,NEXT_TELEMETRY_DISABLED:"1",ARENA_READER_SOCKET:host},
+      env:{PATH:process.env.PATH,NEXT_TELEMETRY_DISABLED:"1",ARENA_READER_SOCKET:host,ARENA_POLL_SOCKET:pollSocket},
     });
     for (let i=0;i<80;i++) {
       assert.equal(web.exitCode,null,"No arrancó Next");

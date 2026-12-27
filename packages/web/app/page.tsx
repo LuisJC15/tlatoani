@@ -27,6 +27,7 @@ export default async function Page({ searchParams }: {
         <p>Solo se revela la última revisión confirmada. El porcentaje expresa la probabilidad que asignó el agente, no el resultado del mercado.</p>
         <h3>¿Cómo compruebo los registros?</h3>
         <p>Abre un evento del historial, copia su firma y búscala en Solscan con la red Devnet seleccionada. La demo reproduce un ejercicio anterior. El archivo de la ronda 002 carece del comprobante para repetir la apertura.</p>
+        <a className="action" href="/arena">Participar en la demo de votación</a>
         <a className="action" href="/lectura">Ver ronda 001 en PostgreSQL</a>
       </Panel>
     </RoundHeader>

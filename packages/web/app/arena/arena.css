@@ -1,0 +1,32 @@
+.audience .switcher { margin: var(--space-4) 0 }
+.audience .help,.my-vote,.locked,.audience .phase { display: inline-flex; align-items: center; gap: var(--space-2) }
+.audience .hero { --art-height: clamp(108px,29vw,170px) }
+.audience h1 { max-width: 19ch; font-size: clamp(1.875rem,3.6vw,3rem) }
+.vote-heading,.profile,.decision,.share { display: flex; align-items: center; gap: var(--space-4) }
+.vote-heading,.share { justify-content: space-between; flex-wrap: wrap }
+.vote-heading { margin: var(--space-6) 0 var(--space-4) }
+.vote-heading p { margin-top: var(--space-1) }
+.ballot p,.profile span,.locked,.disclaimer { color: var(--on-surface-secondary) }
+.competitors { display: grid; gap: var(--space-4) }
+.competitor { display: flex; flex-direction: column; gap: var(--space-4); --tone: var(--primary); --tile: var(--primary-container) }
+.quetzal { --tone: #97dedb; --tile: #102929 }
+.competitor.selected { border-color: var(--tone) }
+.emblem { color: var(--tone); width: 56px; height: 56px; padding: 8px; border-radius: 16px; background: var(--tile) }
+.profile h3 { font-size: 1.5rem }
+.profile span,.disclaimer,.vote-heading p,.prediction { font-size: var(--label) }
+.competitor .action { margin-top: auto; color: var(--tone); background: var(--tile) }
+.competitor .meter { margin: -8px 0 0 }
+.competitor .meter div { background: var(--tone) }
+.share,.locked,.prediction { border-top: 1px solid var(--divider); padding-top: var(--space-4) }
+.share,.locked { margin-top: auto }
+.share strong { color: var(--tone); font-size: var(--title) }
+.my-vote { color: var(--primary) }
+.decision { margin-top: var(--space-6); flex-wrap: wrap; justify-content: flex-end }
+.decision button:disabled { opacity: .75 }
+.ballot [role="alert"] { color: var(--warning) }
+.disclaimer { margin: var(--space-6) 0; max-width: 90ch }
+.audience footer a { display: inline-flex; min-height: var(--target); align-items: center; color: var(--primary); text-decoration: underline }
+@media (min-width: 46rem) {
+  .competitors { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-6) }
+  .competitor.card { padding-bottom: var(--space-6) }
+}

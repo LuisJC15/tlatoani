@@ -123,15 +123,52 @@ async function verify(db,host) {
   return digest(JSON.stringify([first,second,local]));
 }
 
+async function polls(id,create,start) {
+  const dir=lab(id,create);
+  const data=join(dir,"data");
+  if (create) {
+    run("initdb",["-D",data,"-U","postgres","--auth-local=trust","--auth-host=reject","--no-locale","-E","UTF8"]);
+  }
+  owned(data);
+  assert.ok(!existsSync(join(data,"postmaster.pid")));
+  const marker=create ? null : read(dir,"polls.json");
+  const socket=mkdtempSync("/tmp/poll-");
+  const db=new Client({host:socket,port:55433,user:"postgres",database:"postgres",ssl:false});
+  let started=false;
+  try {
+    run("pg_ctl",["-D",data,"-l",join(dir,"polls.log"),"-o",
+      "-h '' -p 55433 -k "+socket+" -c log_min_error_statement=panic -c log_parameter_max_length_on_error=0","-w","start"]);
+    started=true;
+    await db.connect();
+    const cluster=(await db.query("SELECT system_identifier::text AS id FROM pg_control_system()")).rows[0].id;
+    if (create) {
+      await db.query(readFileSync(new URL("./polls.sql",import.meta.url),"utf8"));
+      write(join(dir,"polls.json"),{id,cluster,version:1});
+    } else assert.ok(marker.version===1 && marker.id===id && marker.cluster===cluster);
+    const acl=await db.query(`SELECT NOT has_table_privilege('spectator','demo.ballots','SELECT,INSERT,UPDATE,DELETE')
+      AND NOT has_table_privilege('spectator','demo.sessions','SELECT')
+      AND NOT has_table_privilege('spectator','demo.fixture','SELECT')
+      AND current_setting('listen_addresses')='' AS ok`);
+    assert.ok(acl.rows[0].ok);
+    if (start) await start(socket);
+    else console.log("OK laboratorio de votos",id);
+  } finally {
+    await db.end().catch(()=>{});
+    if (started) run("pg_ctl",["-D",data,"-m","fast","-w","stop"]);
+    rmSync(socket,{recursive:true,force:true});
+  }
+}
+
 async function main() {
-  assert.ok(["init","check","preview","backup","restore","sync-init","refresh"].includes(action) && !extra.length);
+  assert.ok(["init","check","preview","backup","restore","sync-init","refresh","poll-init","demo"].includes(action) && !extra.length);
   const restoring = action==="restore" || action==="sync-init";
-  assert.equal(copy !== undefined,action==="backup" || restoring);
+  assert.equal(copy !== undefined,action==="backup" || restoring || action==="demo");
   for (const bin of ["initdb","pg_ctl","postgres","pg_dump","pg_restore"]) {
     assert.match(run(bin,["--version"]).toString(),/\b16\.\d+/);
   }
   mkdirSync(base,{mode:0o700,recursive:true});
   owned(base);
+  if (action==="poll-init") return polls(name,true);
   let archive,expected;
   if (restoring) {
     const backup=lab(copy,false);
@@ -207,15 +244,17 @@ async function main() {
       write(join(out,"backup.json"),{...info,sha256:digest(readFileSync(owned(file,false)))});
     }
     console.log("OK",action,name,"· datos, evidencia y permisos comprobados");
-    if (action==="preview") {
+    async function serve(socket) {
       const web=readerExercise(host,null);
       try {
-        await web.startWeb();
+        await web.startWeb(socket);
         await web.preview();
       } finally {
         await web.close();
       }
     }
+    if (action==="preview") await serve();
+    if (action==="demo") await polls(copy,false,serve);
   } finally {
     await db.end().catch(()=>{});
     if (started) run("pg_ctl",["-D",data,"-m","fast","-w","stop"]);

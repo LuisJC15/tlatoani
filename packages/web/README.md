@@ -58,3 +58,29 @@ La instalación de prueba en packages/backend/scripts/reader.sql captura cada tr
 - La vista compara final_predictions con el registro de referencia, excluye revisiones posteriores no fallidas y comprueba el reloj de PostgreSQL, la fecha de apertura, las referencias y el hash. Los triggers de v0.2 y el verificador del backend siguen controlando confirmaciones y aperturas. La vista no abre secretos.
 - El DTO distingue archivo, prueba local y referencia sin apertura. Solo el archivo lleva firma, instante de confirmación y slot. Solo incluye la probabilidad en la variante revelada. No se envían filas crudas, claves, sales, justificaciones ni datos de custodia.
 - El rol, el socket con autenticación de confianza local y las tablas de prueba son exclusivos del entorno aislado. No instalar el SQL en bases compartidas. La [conciliación manual](../backend/RECOVERY.md#conciliar-el-archivo-con-devnet) consulta devnet desde un proceso independiente y muestra la fecha de comprobación en el visor. Siguen pendientes el descubrimiento de nuevas rondas y la autenticación de producción.
+
+## Demo del espectador · sesión 021
+
+Con Node 26, pnpm 11 y PostgreSQL 16 en PATH, desde la raíz del proyecto y con el puerto 3131 libre. Para un laboratorio nuevo usa dos nombres libres. El archivo también puede ser un laboratorio histórico ya preparado según [Recuperación](../backend/RECOVERY.md).
+
+```sh
+pnpm --filter @tlatoani/web build
+pnpm --filter @tlatoani/backend db:local init archivo
+pnpm --filter @tlatoani/backend db:local poll-init publico
+pnpm --filter @tlatoani/backend db:local demo archivo publico
+```
+
+Abre http://127.0.0.1:3131/arena. Usa exactamente esa dirección para que la validación del origen admita el voto. Ctrl+C detiene los procesos. Para reanudar basta el último comando. El modo preview anterior sigue siendo de solo lectura.
+
+1. Elige BTC, ETH o SOL. Cada combinación de mercado y ventana UTC de 180 segundos identifica una ronda ficticia.
+2. Elige Ocelote o Quetzal. Cancela o confirma en el diálogo. Tras confirmar, el voto queda fijado en esa sesión para la ronda. Cambiar de pestaña no genera una segunda sesión del mismo navegador mientras se conserve la cookie.
+3. Al cierre el navegador vuelve a pedir la ronda por su identificador. PostgreSQL decide si puede devolver los totales y los pronósticos. Si la pestaña queda suspendida, vuelve a abrir la URL de esa ronda. También puedes consultar la ronda anterior. El servidor acepta la ventana actual y hasta 480 anteriores.
+4. La popularidad usa votos efectivos del laboratorio. Sin votos se muestra un estado vacío. Los pronósticos son ejemplos reproducibles generados con una semilla local por laboratorio, mercado y ronda. No hay precios, resolución, Brier calculado, firmas de Solana ni ejecución de modelos en este flujo.
+
+### Privacidad y límites del laboratorio
+
+- Dos clústeres privados en el mismo equipo, separados por directorio y socket Unix. El archivo conserva web_reader. El rol spectator solo ejecuta tres funciones de la demo. Los votos quedan fuera de las copias del archivo.
+- Cookie opaca de sesión con 32 bytes aleatorios, HttpOnly, SameSite Strict y ruta /arena. Se usa HTTP exclusivamente en loopback. Secure se activa en HTTPS. El servidor conserva el hash, con sesión válida hasta 24 horas. La tabla de votos conserva el identificador seudónimo. No se registra IP ni se pide identidad. Borrar la cookie o usar otro navegador permite otra sesión.
+- Los POST exigen origen local exacto, cabecera personalizada y operaciones permitidas. No reciben cuerpos de usuario. Se limitan las altas a 60 por minuto y los intentos de voto a 300 por minuto globales y 12 por sesión. Son límites técnicos de demostración. La clave primaria impide duplicados, incluso con peticiones concurrentes.
+- Antes de ofrecer acceso compartido hacen falta HTTPS y origen configurado, revisión de abuso y retención, gestión de credenciales, copias y aislamiento de producción. La autenticación de confianza por socket presupone un único usuario local de confianza.
+- Tras compilar y detener la vista previa, ejecuta `pnpm --filter @tlatoani/backend test:polls`. La prueba utiliza Next y un clúster temporal, sin contactar devnet. La simulación del recuento traslada filas de prueba a la ventana anterior únicamente en la base desechable. Ninguna ruta de la aplicación modifica el reloj ni adelanta el cierre.

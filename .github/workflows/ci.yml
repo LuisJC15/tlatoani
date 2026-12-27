@@ -46,6 +46,7 @@ jobs:
           unset ARENA_ROUND_PROOF
           pnpm --filter @tlatoani/backend test:restart
           pnpm --filter @tlatoani/backend test:reader
+          pnpm --filter @tlatoani/backend test:polls
           pnpm --filter @tlatoani/backend test:sync
           pnpm --filter @tlatoani/backend test:local-db
 
