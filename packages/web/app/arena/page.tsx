@@ -37,13 +37,13 @@ export default async function Arena({searchParams}:{searchParams:Promise<Record<
         <section className="hero" aria-labelledby="question">
           <div className="context"><strong>{data.market} · Ronda {data.id}</strong>
             <span className="phase"><Icon name={data.closed?"lock":"clock"}/>{data.closed?"Cerrada":"Votación abierta"}</span></div>
-          <h1 id="question">¿Subirá {markets[data.market]} en esta simulación?</h1>
+          <h1 id="question"><span>Pregunta para los agentes</span>¿Subirá {markets[data.market]} en esta simulación?</h1>
           <div className="date"><Icon name="calendar"/><time dateTime={data.closes}>Cierre · {format.format(new Date(data.closes))} UTC</time></div>
         </section>
         <Ballot data={data}/>
         <p className="disclaimer">Ejercicio de 3 minutos sin precios reales ni resolución. Voto gratuito, sin wallet, apuestas ni premios. Puedes apoyar a un solo agente por sesión, mercado y ronda. Una persona puede tener varias sesiones.</p>
       </>}
     </main>
-    <footer>Tlatoani Arena · Simulación local · <a href="/?vista=antes">Ejemplo guiado · Antes y después del cierre</a></footer>
+    <footer>Tlatoani Arena · Simulación local · <a href="/guia">Ejemplo guiado</a></footer>
   </div>;
 }

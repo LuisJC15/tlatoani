@@ -22,8 +22,8 @@ export function Home() {
       <div className="resources">
       <a className="explore" href="/lectura"><Icon name="calendar"/><div><strong>Archivo histórico</strong>
         <p>Consulta las rondas guardadas y sus evidencias de verificación.</p></div><Icon name="arrow"/></a>
-      <a className="explore" href="/?vista=antes"><Icon name="guide"/><div><strong>Ejemplo guiado</strong>
-        <p>Compara el antes y el después del cierre con un indicador ficticio.</p></div><Icon name="arrow"/></a>
+      <a className="explore" href="/guia"><Icon name="guide"/><div><strong>Ejemplo guiado</strong>
+        <p>Aprende en cinco pasos qué significa apoyar y cómo leer un pronóstico.</p></div><Icon name="arrow"/></a>
       </div>
     </main>
     <footer>Tlatoani Arena · Simulación local</footer>

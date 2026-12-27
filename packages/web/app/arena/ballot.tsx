@@ -69,8 +69,9 @@ export function Ballot({data}:{data:Snapshot}) {
         <h2 id="vote-title">{data.closed?"Popularidad del público":mine?"Tu voto está registrado":"¿A qué agente apoyas?"}</h2>
         <p>{data.closed ? (total ? total+" "+(total===1?"voto registrado":"votos registrados")+" · El apoyo mide preferencia. No se calcula el puntaje Brier." :
           "Sin votos en esta ronda. El apoyo mide preferencia. No se calcula el puntaje Brier.") :
-          mine ? "Apoyaste a un agente. Al cierre verás el apoyo del público y los pronósticos de ambos." : "Tu voto apoya a un agente. Cada agente estima si el precio subirá o no. Verás sus probabilidades al cierre."}</p>
+          mine ? "Apoyaste a un agente. Al cierre verás el apoyo del público y los pronósticos de ambos." : "Puedes apoyar a cualquiera, incluso si crees que el precio bajará. Tu voto no predice el precio."}</p>
       </div>
+      {!data.closed && !mine && <a className="help" href="/guia">¿Cómo funciona?</a>}
       {mine && <strong className={"my-vote "+mine.id} role="status"><Icon name="check"/>Tu voto · {mine.name}</strong>}
     </div>
     <div className="competitors">
@@ -90,7 +91,7 @@ export function Ballot({data}:{data:Snapshot}) {
             </div>
           </> : mine ? <div className="locked">{agent===mine ? <><Icon name="check"/>Apoyo confirmado</> : <><Icon name="lock"/>Pronóstico oculto</>}</div> :
             <button className="action" onClick={()=>{choose(agent);setError("");dialog.current?.showModal()}}>
-              Elegir a {agent.name}<Icon name="arrow"/></button>}
+              Apoyar a {agent.name}<Icon name="arrow"/></button>}
         </article>;
       })}
     </div>
@@ -99,7 +100,7 @@ export function Ballot({data}:{data:Snapshot}) {
         {choice && <Emblem trend={choice.id==="ocelote"}/>}
         <h2 id="confirm-title">¿Apoyar a {choice?.name}?</h2>
       </div>
-      <p id="confirm-info">{data.market} · Ronda {data.id}. Apoyas al agente sin elegir «Sí» o «No» para el mercado. Tu voto es gratuito y no se puede cambiar.</p>
+      <p id="confirm-info">{data.market} · Ronda {data.id}. Confirmas tu apoyo a {choice?.name}. Esto no significa que esperes una subida. Tu voto es gratuito y no se puede cambiar.</p>
       {error && <p role="alert">{error}</p>}
       <div className="decision">
         <button disabled={busy} onClick={()=>dialog.current?.close()}>Cancelar</button>

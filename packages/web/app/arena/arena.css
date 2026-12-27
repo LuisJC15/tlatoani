@@ -63,3 +63,6 @@
   .market-selector .market-label { flex-direction: row; gap: 8px }
   .market-selector small { display: inline }
 }
+.audience #question span { display: block; color: var(--on-surface-secondary); font-size: var(--body); line-height: 1.5; letter-spacing: normal; margin-bottom: 6px }
+.vote-heading > div { flex: 1 1 30rem }
+.vote-heading .help { color: var(--primary); background: var(--surface-raised) }

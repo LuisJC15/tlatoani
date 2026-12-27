@@ -12,7 +12,7 @@ const date = new Intl.DateTimeFormat("es-MX", {
 type Props = { searchParams: Promise<{ vista?: string | string[] }> };
 
 export async function generateMetadata({searchParams}:Props) {
-  return {title: (await searchParams).vista===undefined ? "Inicio · Tlatoani Arena" : "Ejemplo guiado · Tlatoani Arena"};
+  return {title: (await searchParams).vista===undefined ? "Inicio · Tlatoani Arena" : "Ronda de ejemplo · Tlatoani Arena"};
 }
 
 export default async function Page({ searchParams }: Props) {
@@ -24,9 +24,10 @@ export default async function Page({ searchParams }: Props) {
   const prediction = round.forecast;
   const revealed = prediction.state === "revealed";
   return <div className="shell">
-    <RoundHeader section="example" label="Ejemplo guiado · Datos sintéticos">
+    <RoundHeader section="example" label="Ronda de ejemplo · Datos sintéticos">
       <Panel guide title="Guía de la ronda">
         <p>La ronda 002 es un ejercicio con datos ficticios y un agente de prueba. No hay premios ni puntuación.</p>
+        <a className="action" href="/guia">Cómo participar en cinco pasos</a>
         <h3>Antes del cierre</h3>
         <p>El agente registra una huella de su pronóstico. Puede revisarlo sin publicar el porcentaje.</p>
         <h3>Tras el cierre</h3>
