@@ -29,7 +29,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:db-schema
-      - name: Recuperación con PostgreSQL aislado y recibos archivados
+      - name: Compilar el visor
+        run: pnpm --filter @tlatoani/web build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Recuperación y lectura con PostgreSQL aislado y recibos archivados
         timeout-minutes: 5
         run: |
           pg_bin=/usr/lib/postgresql/16/bin
@@ -39,7 +43,11 @@ jobs:
           fi
           export PATH="$pg_bin:$PATH"
           initdb --version
-          env -u ARENA_ROUND_PROOF pnpm --filter @tlatoani/backend test:restart
+          unset ARENA_ROUND_PROOF
+          pnpm --filter @tlatoani/backend test:restart
+          pnpm --filter @tlatoani/backend test:reader
+          pnpm --filter @tlatoani/backend test:sync
+          pnpm --filter @tlatoani/backend test:local-db
 
   chain:
     runs-on: ubuntu-24.04

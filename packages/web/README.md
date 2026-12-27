@@ -1,6 +1,6 @@
 # Visor de ronda · revisión visual 04
 
-Contrato del borrador de solo lectura. Una ficha de ronda contiene pregunta, instante de cierre UTC, historial público y una de dos vistas históricas. El servidor solo añade la probabilidad de la última revisión si hay evidencia de apertura verificada. En la vista anterior al cierre no existe el campo de probabilidad. El selector solo recorre un archivo ya cerrado. No autoriza publicar datos de mercados vivos.
+Contrato del borrador de solo lectura. Una ficha de ronda contiene pregunta, instante de cierre UTC, historial público y una de dos vistas históricas. En la demo posterior al cierre, el servidor reproduce un porcentaje de ejemplo. En el lector PostgreSQL solo se muestra la última revisión con apertura verificada. En la vista anterior al cierre no existe el campo de probabilidad. El selector solo recorre un archivo ya cerrado. No autoriza publicar datos de mercados vivos.
 
 La cabecera identifica el ejemplo sintético. El panorama de la ronda concentra la ilustración. Bajo él, el selector cambia el momento observado, la ficha muestra el pronóstico y el historial despliega las evidencias. En móvil se apilan en orden de lectura. Violeta identifica controles y pronóstico, ámbar queda reservado para advertencias. Sin resultados, ranking, wallet ni acciones de escritura.
 
@@ -45,7 +45,7 @@ Abre http://127.0.0.1:3131/lectura en modo preview. Ctrl+C finaliza el ejercicio
 | URL | Fuente y disponibilidad |
 | --- | --- |
 | `/lectura` o `/lectura?ronda=001` | Devnet archivada. Revisión final de la ronda 001, con cifra solo si se importó y verificó la apertura. |
-| `/lectura?ronda=002` | Referencia histórica sin comprobante reproducible. Solo se muestra «No revelada». El ejemplo visual en `/` no es una fuente para el lector. |
+| `/lectura?ronda=002` | Referencia histórica sin comprobante reproducible. La ronda figura como «No revelada» incluso si la conciliación confirma sus transacciones. El ejemplo visual en `/` no es una fuente para el lector. |
 | `/lectura?ronda=local` | Mercado de prueba independiente con dos revisiones y aperturas sintéticas, sin evidencia de Solana. |
 
 El identificador es una cadena de tres dígitos o el literal local. Los identificadores desconocidos, vacíos o duplicados no seleccionan otra ronda. La consulta parametrizada devuelve los códigos públicos del catálogo y el detalle de una sola selección, sin caché de respuestas. El botón de actualizar conserva la ronda.
@@ -57,4 +57,4 @@ La instalación de prueba en packages/backend/scripts/reader.sql captura cada tr
 - El sembrador escribe solo dentro del clúster desechable. El verificador autentica la evidencia archivada. La captura en PostgreSQL depende de las atribuciones de confirm_prediction. El visor tiene un rol distinto, sin permisos sobre tablas base, y ejecuta un SELECT de la vista con barrera de seguridad.
 - La vista compara final_predictions con el registro de referencia, excluye revisiones posteriores no fallidas y comprueba el reloj de PostgreSQL, la fecha de apertura, las referencias y el hash. Los triggers de v0.2 y el verificador del backend siguen controlando confirmaciones y aperturas. La vista no abre secretos.
 - El DTO distingue archivo, prueba local y referencia sin apertura. Solo el archivo lleva firma, instante de confirmación y slot. Solo incluye la probabilidad en la variante revelada. No se envían filas crudas, claves, sales, justificaciones ni datos de custodia.
-- El rol, el socket con autenticación de confianza local y las tablas de prueba son exclusivos del entorno aislado. No instalar el SQL en bases compartidas. El diseño todavía no contempla sincronización de nuevas rondas, autenticación de producción ni verificación RPC en vivo.
+- El rol, el socket con autenticación de confianza local y las tablas de prueba son exclusivos del entorno aislado. No instalar el SQL en bases compartidas. La [conciliación manual](../backend/RECOVERY.md#conciliar-el-archivo-con-devnet) consulta devnet desde un proceso independiente y muestra la fecha de comprobación en el visor. Siguen pendientes el descubrimiento de nuevas rondas y la autenticación de producción.

@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: {
         <h3>Tras el cierre</h3>
         <p>Solo se revela la última revisión confirmada. El porcentaje expresa la probabilidad que asignó el agente, no el resultado del mercado.</p>
         <h3>¿Cómo compruebo los registros?</h3>
-        <p>Abre un evento del historial, copia su firma y búscala en Solscan con la red Devnet seleccionada. La apertura se verificó localmente.</p>
+        <p>Abre un evento del historial, copia su firma y búscala en Solscan con la red Devnet seleccionada. La demo reproduce un ejercicio anterior. El archivo de la ronda 002 carece del comprobante para repetir la apertura.</p>
         <a className="action" href="/lectura">Ver ronda 001 en PostgreSQL</a>
       </Panel>
     </RoundHeader>
@@ -56,9 +56,9 @@ export default async function Page({ searchParams }: {
             <div className="meter" aria-hidden="true"><div style={{width: prediction.bps / 100 + "%"}} /></div>
           </div> : <div className="hidden"><Icon name="lock" /><p>Tras el cierre se mostrará la última revisión verificada.</p></div>}
           <div className="proof">
-            <span><Icon name={revealed ? "verified" : "lock"} />{revealed ? "Compromiso verificado" : "Compromiso registrado"}</span>
+            <span><Icon name={revealed ? "verified" : "lock"} />{revealed ? "Pronóstico de ejemplo" : "Compromiso registrado"}</span>
             <Panel title="Evidencia de la revisión 2">
-              <p>{revealed ? "Al revelar el pronóstico, el verificador local recalculó su huella y comprobó que coincidía con la registrada en Solana." : "El compromiso está registrado en Solana. La huella permite verificar el pronóstico cuando se revele."}</p>
+              <p>{revealed ? "El porcentaje procede de la demo. La firma acredita el registro de la huella en devnet. Para comprobar el porcentaje se necesita el comprobante original de apertura." : "El compromiso está registrado en Solana. La huella permite verificar el pronóstico cuando se revele."}</p>
               <h3>Huella del compromiso</h3><code>{round.hash}</code>
               <h3>Firma de la transacción</h3><Signature value={round.last.signature} />
               <p>Busca esta firma en Solscan con la red Devnet seleccionada.</p>
