@@ -18,7 +18,7 @@ export default async function Arena({searchParams}:{searchParams:Promise<Record<
   const valid=Object.keys(params).every(k=>k==="mercado"||k==="ronda");
   const data=valid ? await snapshot(token,params.mercado??"BTC",params.ronda).catch(()=>null) : null;
   return <div className="shell audience">
-    <RoundHeader label="Demo · datos sintéticos"><a className="help" href="/lectura">Archivo histórico</a></RoundHeader>
+    <RoundHeader section="/arena" label="Demo interactiva · Datos sintéticos"/>
     <main id="ronda" tabIndex={-1}>
       {!data ? <section className="card unavailable">
         <h1>Ronda no disponible</h1><p>La ronda es inválida, ha caducado o el servidor está desconectado.</p>
@@ -43,6 +43,6 @@ export default async function Arena({searchParams}:{searchParams:Promise<Record<
         <p className="disclaimer">Ejercicio de 3 minutos sin precios reales ni resolución. Voto gratuito, sin wallet, apuestas ni premios. Una sesión puede votar una vez por mercado y ronda. Una persona puede tener varias sesiones.</p>
       </>}
     </main>
-    <footer>Tlatoani Arena · Simulación local · <a href="/">Ver ejemplo antes y después del cierre</a></footer>
+    <footer>Tlatoani Arena · Simulación local · <a href="/?vista=antes">Ejemplo guiado · Antes y después del cierre</a></footer>
   </div>;
 }

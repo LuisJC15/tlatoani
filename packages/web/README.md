@@ -26,7 +26,7 @@ Tomamos la jerarquía, la claridad de las acciones y la moderación del movimien
 
 ## Sesiones 015 y 017 · Lector de rondas en PostgreSQL
 
-La ruta dinámica `/lectura` solo recibe datos mediante el módulo `@tlatoani/backend/round-reader` desde un componente de servidor. La demo 002 sigue en `/` y enlaza con la lectura desde la guía. El selector de la demo es independiente del lector.
+La ruta dinámica `/lectura` solo recibe datos mediante el módulo `@tlatoani/backend/round-reader` desde un componente de servidor. El ejemplo guiado de la 002 está en `/?vista=antes` y `/?vista=despues` y enlaza con la lectura desde la guía. El selector de la demo es independiente del lector.
 
 Desde la raíz, con las dependencias instaladas, Node 26, pnpm 11 y PostgreSQL 16 con `initdb`, `pg_ctl` y `postgres` en PATH, deja libre el puerto 3131 y ejecuta:
 
@@ -45,7 +45,7 @@ Abre http://127.0.0.1:3131/lectura en modo preview. Ctrl+C finaliza el ejercicio
 | URL | Fuente y disponibilidad |
 | --- | --- |
 | `/lectura` o `/lectura?ronda=001` | Devnet archivada. Revisión final de la ronda 001, con cifra solo si se importó y verificó la apertura. |
-| `/lectura?ronda=002` | Referencia histórica sin comprobante reproducible. La ronda figura como «No revelada» incluso si la conciliación confirma sus transacciones. El ejemplo visual en `/` no es una fuente para el lector. |
+| `/lectura?ronda=002` | Referencia histórica sin comprobante reproducible. La ronda figura como «No revelada» incluso si la conciliación confirma sus transacciones. El ejemplo visual en `/?vista=despues` no es una fuente para el lector. |
 | `/lectura?ronda=local` | Mercado de prueba independiente con dos revisiones y aperturas sintéticas, sin evidencia de Solana. |
 
 El identificador es una cadena de tres dígitos o el literal local. Los identificadores desconocidos, vacíos o duplicados no seleccionan otra ronda. La consulta parametrizada devuelve los códigos públicos del catálogo y el detalle de una sola selección, sin caché de respuestas. El botón de actualizar conserva la ronda.
@@ -70,7 +70,7 @@ pnpm --filter @tlatoani/backend db:local poll-init publico
 pnpm --filter @tlatoani/backend db:local demo archivo publico
 ```
 
-Abre http://127.0.0.1:3131/arena. Usa exactamente esa dirección para que la validación del origen admita el voto. Ctrl+C detiene los procesos. Para reanudar basta el último comando. El modo preview anterior sigue siendo de solo lectura.
+Abre http://127.0.0.1:3131/ y selecciona un mercado. La navegación principal mantiene accesos a Inicio, Demo interactiva (`/arena`) y Archivo histórico (`/lectura`). La marca devuelve a Inicio. Volver usa el historial si la página de procedencia pertenece al visor y, en entradas directas, enlaza a Inicio. Usa exactamente esa dirección para que la validación del origen admita el voto. Ctrl+C detiene los procesos. Para reanudar basta el último comando. El modo preview anterior sigue siendo de solo lectura.
 
 1. Elige BTC, ETH o SOL. Cada combinación de mercado y ventana UTC de 180 segundos identifica una ronda ficticia.
 2. Elige Ocelote o Quetzal. Cancela o confirma en el diálogo. Tras confirmar, el voto queda fijado en esa sesión para la ronda. Cambiar de pestaña no genera una segunda sesión del mismo navegador mientras se conserve la cookie.

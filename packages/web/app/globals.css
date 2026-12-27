@@ -154,3 +154,63 @@ summary span:nth-child(3) { font-size: var(--label) }
 
 .rounds { width: min(100%, 32rem); margin-top: var(--space-4); flex-wrap: wrap }
 .rounds a { flex: 1 1 5rem }
+
+/* Navegación principal y contexto de cada vista. */
+html { scroll-padding-top: 136px }
+.topbar {
+  position: sticky; top: 0; z-index: 1; background: var(--surface);
+  padding: 4px 0; justify-content: space-between; gap: 0 16px;
+}
+.topbar .brand { display: block; line-height: 48px }
+.global {
+  background: transparent; border: 0; border-radius: 0; padding: 0; gap: 4px;
+  width: 100%; align-items: stretch;
+}
+.global a {
+  flex: 1 1 0; border-radius: 10px; color: var(--on-surface-secondary);
+  font-size: var(--label); padding: 4px 6px; position: relative;
+}
+.global a:first-child { flex: .63 1 0 }
+.global a[aria-current] { color: var(--focus); background: var(--primary-container) }
+.global a[aria-current]::after {
+  content: ""; position: absolute; bottom: 0; width: 32px; height: 3px;
+  background: var(--primary); border-radius: var(--pill);
+}
+.global a:focus-visible { outline-color: var(--focus) }
+.trail,.back,.market,.explore { display: flex; align-items: center; gap: var(--space-3) }
+.trail { flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--on-surface-secondary); font-size: var(--label) }
+.trail > span { flex: 1 1 7rem }
+.back { font-weight: 600; min-height: var(--target); color: var(--primary); gap: 6px }
+.back span { font-size: 1.3rem }
+.back:hover,.brand:hover { text-decoration: underline }
+.trail + main > :is(.rounds,.hero,.switcher):first-child { margin-top: 8px }
+.home .hero p { max-width: min(40ch,100%); color: var(--on-surface-secondary); padding-bottom: 12px }
+.home h2 { margin: 28px 0 16px; font-size: var(--title) }
+.markets { display: grid; gap: 12px }
+.market { --accent: var(--primary); padding: 16px; background: linear-gradient(115deg,#1c142a,var(--surface-container)) }
+.market:nth-child(2) { --accent: #b2c5ff; background: linear-gradient(115deg,#141c31,var(--surface-container)) }
+.market:nth-child(3) { --accent: #97dedb; background: linear-gradient(115deg,#102525,var(--surface-container)) }
+.market > span {
+  background: var(--surface); color: var(--accent); border: 1px solid currentColor;
+  font-size: 1.5rem; font-weight: 600; width: 48px; height: 48px; flex: none;
+  border-radius: 50%; display: grid; place-items: center;
+}
+.market strong { font-size: var(--title) }
+.market small,.fine,.explore p { display: block; color: var(--on-surface-secondary); font-size: var(--label) }
+.market svg,.explore svg:last-child { margin-left: auto; color: var(--accent,var(--primary)) }
+.market:hover { border-color: var(--accent) }
+.fine { margin-top: 16px }
+.explore { border-top: 1px solid var(--divider); padding: 16px 4px }
+.explore:hover strong { color: var(--primary) }
+.explore > svg { color: var(--primary) }
+@media (min-width: 46rem) {
+  html { scroll-padding-top: 88px }
+  .topbar { padding: 12px 0 }
+  .global { width: auto; flex-wrap: wrap }
+  .global a,.global a:first-child { flex: auto; padding: 4px 16px }
+  .markets { grid-template-columns: repeat(3,minmax(0,1fr)) }
+}
+@container (min-width: 34rem) {
+  .home .hero p { width: 50%; padding-bottom: 0 }
+  .home .hero h1 { max-width: 54% }
+}

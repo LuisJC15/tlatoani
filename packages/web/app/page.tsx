@@ -1,3 +1,4 @@
+import { Home } from "./home";
 import { RoundHeader } from "./round-header";
 import { readArchive } from "./archive";
 import { Icon } from "./icons";
@@ -8,17 +9,22 @@ const date = new Intl.DateTimeFormat("es-MX", {
 });
 const percent = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
 
-export default async function Page({ searchParams }: {
-  searchParams: Promise<{ vista?: string | string[] }>;
-}) {
+type Props = { searchParams: Promise<{ vista?: string | string[] }> };
+
+export async function generateMetadata({searchParams}:Props) {
+  return {title: (await searchParams).vista===undefined ? "Inicio · Tlatoani Arena" : "Ejemplo guiado · Tlatoani Arena"};
+}
+
+export default async function Page({ searchParams }: Props) {
   const view = (await searchParams).vista;
-  const after = view === undefined || view === "despues";
+  if (view===undefined) return <Home/>;
+  const after = view === "despues";
   const round = readArchive(after ? "after" : "before");
   const close = round.date + "T" + round.closes + "Z";
   const prediction = round.forecast;
   const revealed = prediction.state === "revealed";
   return <div className="shell">
-    <RoundHeader label="Demo · datos sintéticos">
+    <RoundHeader section="example" label="Ejemplo guiado · Datos sintéticos">
       <Panel guide title="Guía de la ronda">
         <p>La ronda 002 es un ejercicio con datos ficticios y un agente de prueba. No hay premios ni puntuación.</p>
         <h3>Antes del cierre</h3>

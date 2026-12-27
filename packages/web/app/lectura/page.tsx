@@ -5,7 +5,7 @@ import { Icon } from "../icons";
 import { RoundHeader } from "../round-header";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Lectura local · Tlatoani Arena" };
+export const metadata = { title: "Archivo histórico · Tlatoani Arena" };
 
 const time = new Intl.DateTimeFormat("es-MX", {
   timeZone: "UTC", dateStyle: "medium", timeStyle: "medium", hourCycle: "h23",
@@ -19,9 +19,7 @@ export default async function Reading({ searchParams }: {
   const round = await readLocalRound(code);
   const current = round ? "/lectura?ronda=" + round.code : "/lectura";
   return <div className="shell">
-    <RoundHeader label="PostgreSQL local · datos sintéticos">
-      <a className="help" href="/">Demo 002</a>
-    </RoundHeader>
+    <RoundHeader section="/lectura" label="Archivo histórico · Solo lectura"/>
     <main id="ronda" tabIndex={-1}>
       {round && <nav className="rounds" aria-label="Rondas disponibles">
         {round.catalog.map(id => <a key={id} href={"/lectura?ronda=" + id}
