@@ -85,12 +85,8 @@ Abre http://127.0.0.1:3131/ y selecciona un mercado. La navegación principal ma
 - Antes de ofrecer acceso compartido hacen falta HTTPS y origen configurado, revisión de abuso y retención, gestión de credenciales, copias y aislamiento de producción. La autenticación de confianza por socket presupone un único usuario local de confianza.
 - Tras compilar y detener la vista previa, ejecuta `pnpm --filter @tlatoani/backend test:polls`. La prueba utiliza Next y un clúster temporal, sin contactar devnet. La simulación del recuento traslada filas de prueba a la ventana anterior únicamente en la base desechable. Ninguna ruta de la aplicación modifica el reloj ni adelanta el cierre.
 
-## Pronóstico independiente · sesión 023
+## Participación del espectador
 
-La demo permite participar en cualquier orden. En **Tu pronóstico** se puede elegir Sube o No sube, que incluye igualdad. El apoyo se confirma aparte. No hay cotizaciones ni una resolución del escenario. Después del cierre la tarjeta personal muestra la probabilidad que cada agente asignó a la opción elegida, solo para esa sesión. No se publica la distribución de pronósticos del público.
-
-El primer arranque con `db:local demo` añade al clúster de participación identificado de la sesión 021 la tabla demo.picks y dos funciones mediante una transacción. Los laboratorios nuevos las reciben en poll-init. No se cambian demo.ballots ni las tablas del archivo. La versión anterior de la aplicación puede seguir usando demo.snapshot y demo.vote. Para volver a la interfaz anterior se puede conservar la extensión instalada y todos los datos.
-
-POST /arena/pronostico comparte los controles de origen y sesión de voto y exige una dirección permitida. Tiene unicidad por sesión, ventana y mercado y límites de 12 intentos por sesión y 300 globales por minuto separados de los del apoyo. Antes del cierre el DTO devuelve solo el estado de registro. La elección y el identificador seudónimo se conservan en PostgreSQL local. Este laboratorio no implementa custodia cifrada de la elección del espectador, identidad humana ni retención de producción. Caducada la sesión no se puede consultar el pronóstico personal con otra cookie. El comando test:polls comprueba ambos flujos sobre datos desechables.
+El público únicamente apoya a Ocelote o Quetzal. Las probabilidades de que el precio simulado suba o no suba pertenecen a los agentes y se muestran al cierre. Los laboratorios que pasaron por la versión 023 conservan sus registros anteriores fuera del alcance del rol spectator. El arranque retira el permiso de ejecución de las dos funciones antiguas. Las instalaciones nuevas no crean esos objetos.
 
 Ver [recursos gráficos y condiciones de uso](MARKS.md). Los símbolos identifican los mercados de prueba y se sirven localmente.

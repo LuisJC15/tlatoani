@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Client } from "pg";
 
-export type Direction = "up" | "not_up";
 type Agent = "ocelote" | "quetzal";
 export type Market = "BTC" | "ETH" | "SOL";
 export type Snapshot = {
   market: Market; id: number; current: number; closes: string; remaining: number;
-  mine: Agent | null; submitted: boolean;
-} & ({ closed: false } | { closed: true; direction: Direction | null; forecast: [number,number]; counts: [number,number] });
+  mine: Agent | null;
+} & ({ closed: false } | { closed: true; forecast: [number,number]; counts: [number,number] });
 
 export function market(value:unknown): value is Market {
   return value==="BTC" || value==="ETH" || value==="SOL";
@@ -36,7 +35,7 @@ async function call<T>(sql:string, params:unknown[]):Promise<T> {
 
 export async function snapshot(token:string|undefined,m:unknown,r:unknown):Promise<Snapshot|null> {
   if (!market(m) || (r!==undefined && !roundId(r))) return null;
-  return call("SELECT demo.participation($1,$2,$3) AS result",[digest(token),m,r??null]);
+  return call("SELECT demo.snapshot($1,$2,$3) AS result",[digest(token),m,r??null]);
 }
 
 export async function session(token?:string) {
@@ -50,11 +49,4 @@ export async function vote(token:string|undefined,m:unknown,r:unknown,a:unknown)
   const hash=digest(token);
   if (!hash) return "expired";
   return call<string>("SELECT demo.vote($1,$2,$3,$4) AS result",[hash,m,r,a]);
-}
-
-export async function predict(token:string|undefined,m:unknown,r:unknown,d:unknown) {
-  if (!market(m) || !roundId(r) || (d!=="up" && d!=="not_up")) return "invalid";
-  const hash=digest(token);
-  if (!hash) return "expired";
-  return call<string>("SELECT demo.predict($1,$2,$3,$4) AS result",[hash,m,r,d]);
 }

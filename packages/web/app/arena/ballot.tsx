@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Direction, Snapshot } from "@tlatoani/backend/polls";
+import type { Snapshot } from "@tlatoani/backend/polls";
 import { Probabilities } from "../probabilities";
 import { Icon } from "../icons";
 
@@ -9,7 +9,6 @@ const agents=[
   {id:"ocelote",name:"Ocelote",style:"Tendencia",text:"Observa la dirección y la continuidad del movimiento del precio."},
   {id:"quetzal",name:"Quetzal",style:"Volumen",text:"Observa los cambios en la actividad de compra y venta."},
 ] as const;
-const directions={up:"Sube",not_up:"No sube"} as const;
 const number=new Intl.NumberFormat("es-MX",{style:"percent",maximumFractionDigits:1});
 
 function Emblem({trend}:{trend:boolean}) {
@@ -32,9 +31,7 @@ async function send(path:string,headers:Record<string,string>={}) {
 }
 
 export function Ballot({data}:{data:Snapshot}) {
-  const [choice,choose]=useState<(typeof agents)[number] | Direction | null>(null);
-  const direction=typeof choice==="string" ? choice : null;
-  const agentChoice=typeof choice==="object" ? choice : null;
+  const [choice,choose]=useState<(typeof agents)[number] | null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const dialog=useRef<HTMLDialogElement>(null);
@@ -48,12 +45,6 @@ export function Ballot({data}:{data:Snapshot}) {
     return ()=>clearTimeout(timer);
   },[data,current]);
 
-  function ask(value: NonNullable<typeof choice>) {
-    choose(value);
-    setError("");
-    dialog.current?.showModal();
-  }
-
   async function confirm() {
     if (!choice || busy) return;
     setBusy(true);
@@ -62,47 +53,23 @@ export function Ballot({data}:{data:Snapshot}) {
       const prepare=()=>send("sesion");
       const ready=navigator.locks ? await navigator.locks.request("arena-demo",prepare) : await prepare();
       if (ready!=="ready") throw new Error();
-      const round={"x-market":data.market,"x-round":String(data.id)};
-      const result=typeof choice==="string"
-        ? await send("pronostico",{...round,"x-direction":choice})
-        : await send("voto",{...round,"x-agent":choice.id});
+      const result=await send("voto",{"x-market":data.market,"x-round":String(data.id),"x-agent":choice.id});
       if (!["saved","existing","closed","conflict"].includes(result)) throw new Error();
       location.replace(current);
     } catch (e) {
       setError(e instanceof Error && e.message==="limit" ? "Demasiados intentos. Espera un minuto." :
-        "No se pudo confirmar. Comprueba las cookies y vuelve a intentar. Puedes reintentar sin duplicar el registro.");
+        "No se pudo confirmar. Comprueba las cookies y vuelve a intentar. Repetir el voto es seguro.");
       setBusy(false);
     }
   }
 
-  return <div className="ballot">
-    <section className="personal card" aria-labelledby="personal-title">
-      <div>
-        <h2 id="personal-title">Tu pronóstico</h2>
-        {data.closed ? <p>{data.direction ? "Probabilidad que cada agente asignó a tu elección. El escenario sigue sin resolución." :
-          "No hay pronóstico de esta sesión para comparar."}</p> :
-          <p>{data.submitted ? "Tu elección es privada. Podrás compararla con los agentes al cierre." :
-            "¿Subirá el precio simulado? «No sube» incluye que baje o se mantenga igual. Puedes participar sin apoyar a un agente."}</p>}
-      </div>
-      {data.closed ? data.direction && <div className="comparison">
-        <strong>Elegiste «{directions[data.direction]}»</strong>
-        {agents.map((agent,i)=><span className={agent.id} key={agent.id}>
-          {agent.name} <b>{data.direction==="up"?data.forecast[i]:100-data.forecast[i]!} %</b>
-        </span>)}
-      </div> : data.submitted ?
-        <strong className="my-vote ocelote" role="status"><Icon name="check"/>Pronóstico registrado</strong> :
-        <div className="directions">
-          <button onClick={()=>ask("up")}>Sube</button>
-          <button onClick={()=>ask("not_up")}>No sube</button>
-        </div>}
-    </section>
-    <section aria-labelledby="vote-title">
+  return <section className="ballot" aria-labelledby="vote-title">
     <div className="vote-heading">
       <div>
         <h2 id="vote-title">{data.closed?"Popularidad del público":mine?"Tu voto está registrado":"¿A qué agente apoyas?"}</h2>
         <p>{data.closed ? (total ? total+" "+(total===1?"voto registrado":"votos registrados")+" · El apoyo mide preferencia. No se calcula el puntaje Brier." :
           "Sin votos en esta ronda. El apoyo mide preferencia. No se calcula el puntaje Brier.") :
-          mine ? "Apoyaste a un agente. Al cierre verás el apoyo del público y los pronósticos de ambos." : "El apoyo es independiente de tu pronóstico. Verás las probabilidades de ambos agentes al cierre."}</p>
+          mine ? "Apoyaste a un agente. Al cierre verás el apoyo del público y los pronósticos de ambos." : "Tu voto apoya a un agente. Cada agente estima si el precio subirá o no. Verás sus probabilidades al cierre."}</p>
       </div>
       {mine && <strong className={"my-vote "+mine.id} role="status"><Icon name="check"/>Tu voto · {mine.name}</strong>}
     </div>
@@ -122,25 +89,22 @@ export function Ballot({data}:{data:Snapshot}) {
               <Probabilities bps={data.forecast[i]! * 100} simulation/>
             </div>
           </> : mine ? <div className="locked">{agent===mine ? <><Icon name="check"/>Apoyo confirmado</> : <><Icon name="lock"/>Pronóstico oculto</>}</div> :
-            <button className="action" onClick={()=>ask(agent)}>
+            <button className="action" onClick={()=>{choose(agent);setError("");dialog.current?.showModal()}}>
               Elegir a {agent.name}<Icon name="arrow"/></button>}
         </article>;
       })}
     </div>
-    </section>
     <dialog ref={dialog} aria-labelledby="confirm-title" aria-describedby="confirm-info" onCancel={event=>{if(busy) event.preventDefault()}}>
-      <div className={"profile "+(agentChoice?.id??"")}>
-        {agentChoice && <Emblem trend={agentChoice.id==="ocelote"}/>}
-        <h2 id="confirm-title">{direction ? "¿Pronosticas «"+directions[direction]+"»?" : "¿Apoyar a "+agentChoice?.name+"?"}</h2>
+      <div className={"profile "+choice?.id}>
+        {choice && <Emblem trend={choice.id==="ocelote"}/>}
+        <h2 id="confirm-title">¿Apoyar a {choice?.name}?</h2>
       </div>
-      <p id="confirm-info">{data.market} · Ronda {data.id}. {direction ?
-        "Guardarás tu pronóstico para esta sesión sin modificar tu apoyo. Una vez confirmado, no podrás cambiarlo." :
-        "Este voto solo registra tu apoyo al agente. Es gratuito y no se puede cambiar."}</p>
+      <p id="confirm-info">{data.market} · Ronda {data.id}. Apoyas al agente sin elegir «Sí» o «No» para el mercado. Tu voto es gratuito y no se puede cambiar.</p>
       {error && <p role="alert">{error}</p>}
       <div className="decision">
         <button disabled={busy} onClick={()=>dialog.current?.close()}>Cancelar</button>
-        <button disabled={busy} className="action" onClick={confirm}>{busy?"Confirmando…":direction?"Confirmar pronóstico":"Confirmar voto"}</button>
+        <button disabled={busy} className="action" onClick={confirm}>{busy?"Confirmando…":"Confirmar voto"}</button>
       </div>
     </dialog>
-  </div>;
+  </section>;
 }

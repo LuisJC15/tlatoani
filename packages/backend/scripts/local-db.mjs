@@ -145,10 +145,15 @@ async function polls(id,create,start) {
       await db.query(readFileSync(new URL("./polls.sql",import.meta.url),"utf8"));
       write(join(dir,"polls.json"),{id,cluster,version:1});
     } else assert.ok(marker.version===1 && marker.id===id && marker.cluster===cluster);
-    const installed=(await db.query("SELECT to_regclass('demo.picks') IS NOT NULL AS ready")).rows[0].ready;
-    if (!installed) await db.query(readFileSync(new URL("./picks.sql",import.meta.url),"utf8"));
-    const acl=await db.query(`SELECT NOT has_table_privilege('spectator','demo.picks','SELECT,INSERT,UPDATE,DELETE')
-      AND NOT has_table_privilege('spectator','demo.ballots','SELECT,INSERT,UPDATE,DELETE')
+    // Retirar el acceso de la versión 023 sin eliminar sus objetos ni registros.
+    for (const fn of ["demo.predict(text,text,integer,text)","demo.participation(text,text,integer)"]) {
+      const access=()=>db.query("SELECT has_function_privilege('spectator',to_regprocedure($1),'EXECUTE') AS allowed",[fn]);
+      if ((await access()).rows[0].allowed) {
+        await db.query("REVOKE EXECUTE ON FUNCTION "+fn+" FROM spectator");
+        assert.equal((await access()).rows[0].allowed,false);
+      }
+    }
+    const acl=await db.query(`SELECT NOT has_table_privilege('spectator','demo.ballots','SELECT,INSERT,UPDATE,DELETE')
       AND NOT has_table_privilege('spectator','demo.sessions','SELECT')
       AND NOT has_table_privilege('spectator','demo.fixture','SELECT')
       AND current_setting('listen_addresses')='' AS ok`);

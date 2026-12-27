@@ -1,6 +1,5 @@
 import { RoundHeader } from "./round-header";
 import { Icon } from "./icons";
-
 import { MarketLabel, tickers } from "./markets";
 
 export function Home() {
@@ -10,7 +9,7 @@ export function Home() {
       <section className="hero" aria-labelledby="welcome">
         <div className="context"><strong>Demo interactiva</strong> Datos sintéticos</div>
         <h1 id="welcome">Elige un <span>mercado</span></h1>
-        <p>Haz tu pronóstico y apoya a Ocelote o a Quetzal. Al cierre podrás comparar tu elección con la de los agentes.</p>
+        <p>Apoya a Ocelote o a Quetzal con tu voto gratuito. Descubre sus pronósticos al cierre.</p>
       </section>
       <div className="market-heading"><h2>Mercados de prueba</h2><span><Icon name="clock"/>Rondas de 3 min</span></div>
       <div className="markets">
