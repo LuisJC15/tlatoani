@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import round from "./round.json" with { type: "json" };
-import fixture from "../../arena-client/src/devnet.test.json" with { type: "json" };
+import { randomBytes, randomUUID } from "node:crypto";
+import { canonicalJson, computeCommitment } from "@tlatoani/protocol-types";
 
 const ddl = readFileSync(new URL("./reader.sql", import.meta.url), "utf8");
 const base = "http://127.0.0.1:3131";
@@ -25,8 +26,8 @@ export function readerExercise(host, proof) {
     assert.ok(!/payload_canonical|prediction_secrets|ARENA_READER_SOCKET|BEGIN PRIVATE KEY|p_yes_bps/.test(text));
     assert.ok(!text.includes(host));
   }
-  async function check(label) {
-    for (const path of ["/lectura","/lectura?vista=despues&verified=true&revision=1&now=9999999999"]) {
+  async function check(label, route, local = false) {
+    for (const path of route ? [route] : ["/lectura","/lectura?ronda=001&vista=despues&verified=true&revision=1&now=9999999999"]) {
       for (const headers of [{},{RSC:"1"}]) {
         const res = await fetch(base+path,{headers, signal: AbortSignal.timeout(8000)});
         assert.equal(res.status,200);
@@ -37,10 +38,15 @@ export function readerExercise(host, proof) {
         assert.ok(body.includes(label), "Se esperaba " + label);
         assert.equal(body.includes("Probabilidad de"),label===revealed);
         assert.equal(body.includes("class=\"meter\""),!headers.RSC && label===revealed);
+        assert.equal(body.includes("37%"),local && label===revealed);
+        assert.ok(!body.includes("29%"));
+        if (local || label==="No revelada" || label===unavailable) {
+          assert.ok(!body.includes(round.hashes[1]) && !body.includes("Firma de la revisión"));
+        }
         if (proof) {
           for (const item of [proof.first,proof.second]) {
             const percent = item.payload.p_yes_bps/100 + "%";
-            assert.equal(body.includes(percent),item===proof.second && label===revealed);
+            assert.equal(body.includes(percent),!local && item===proof.second && label===revealed);
           }
         }
         if (!headers.RSC && path==="/lectura") {
@@ -52,18 +58,31 @@ export function readerExercise(host, proof) {
         }
       }
     }
-    console.log("OK HTML, RSC, scripts y no-store · "+label);
+    console.log("OK HTML/RSC no-store",route ?? "001",label);
   }
 
-  async function start(db,pda) {
-    const {market:m,agentId,agentKey,configHash,hashes} = round;
-    const tx = fixture.transactions.at(-1);
+  const localPath = "/lectura?ronda=local";
+  const secondPath = "/lectura?ronda=002";
+  async function start(db) {
     await db.query(ddl);
-    await db.query(`INSERT INTO reader_reference VALUES
-      (true,$1,$2,$3,$4,decode($5,'hex'),decode($6,'hex'),$7,$8,$9,$10,decode($11,'hex'),$12,$13,$14)`,
-      [m.id,agentId,agentKey,pda,m.spec_hash,configHash,m.question,m.opens_at,m.locks_at,
-        hashes.length,hashes.at(-1),tx.signature,tx.slot,new Date(tx.blockTime*1000)]);
-    for (const table of ["predictions","prediction_secrets","prediction_reveals","users","reader_reference"]) {
+    const market = randomUUID();
+    await db.query(`INSERT INTO reader_rounds VALUES
+      ('002','f1137c8d-d726-4344-94a8-b03b6cf7ad85',NULL,'unverified'),
+      ('local',$1,$2,'fixture')`,[market,round.agentId]);
+    // Dos aperturas locales, sin fabricar transacciones ni firmas de Solana.
+    for (const revision of [1,2]) {
+      const salt = randomBytes(32);
+      const payload = {v:1,market_id:market,agent_id:round.agentId,agent_version:1,
+        config_hash:round.configHash,revision,p_yes_bps:revision===1?2900:3700,
+        rationale:"test-only-"+randomUUID()};
+      privateValues.push(salt.toString("hex"),salt.toString("base64"),payload.rationale);
+      await db.query(`INSERT INTO reader_fixture VALUES ($1,$2,$3,'¿Superará 20 el índice de prueba?',
+        now()-interval '1 hour',now(),decode($4,'hex'),$5,$6)`,[market,round.agentId,revision,
+        computeCommitment(payload,salt.toString("hex")),canonicalJson(payload),salt]);
+      salt.fill(0);
+    }
+    for (const table of ["predictions","prediction_secrets","prediction_reveals","users",
+      "reader_reference","reader_fixture","reader_rounds","final_predictions"]) {
       const {rows:[row]} = await db.query("SELECT has_table_privilege('web_reader',$1,'SELECT') AS allowed",[table]);
       assert.equal(row.allowed,false);
     }
@@ -80,36 +99,94 @@ export function readerExercise(host, proof) {
     ready = true;
   }
 
+  async function register(db) {
+    // Publicar solo después de conciliar todo el archivo. El catálogo no acredita confirmaciones.
+    const {rows} = await db.query(`SELECT revision FROM reader_reference
+      WHERE market_id=$1 AND agent_id=$2 ORDER BY revision`,[round.market.id,round.agentId]);
+    assert.deepEqual(rows,[{revision:1},{revision:2}]);
+    await db.query("INSERT INTO reader_rounds VALUES ('001',$1,$2,'archive')",
+      [round.market.id,round.agentId]);
+    await check(hidden);
+  }
+
   async function verified(db) {
     await check(revealed);
     // Reloj anterior al cierre en una copia transaccional de la consulta.
     // El piloto nunca sustituye el reloj de la ruta.
     await db.query("BEGIN");
     try {
-      const view = ddl.slice(ddl.indexOf("CREATE VIEW"),ddl.indexOf("GRANT SELECT"));
+      const view = ddl.slice(ddl.indexOf("CREATE VIEW public.round_reader"),ddl.indexOf("GRANT SELECT ON public.round_reader"));
+      await db.query("SELECT set_config('replay.close',$1,true)", [round.market.locks_at]);
       await db.query(view.replace("CREATE VIEW public.round_reader","CREATE TEMP VIEW early_reader")
-        .replaceAll("statement_timestamp()", "(m.locks_at - interval '1 second')"));
-      const {rows} = await db.query("SELECT closed,bps FROM early_reader");
+        .replaceAll("statement_timestamp()", "(current_setting('replay.close')::timestamptz - interval '1 second')"));
+      const {rows} = await db.query("SELECT closed,bps FROM early_reader WHERE code='001'");
       assert.deepEqual(rows,[{closed:false,bps:null}]);
       // La copia temporal altera solo la sal. La tabla real y sus triggers siguen intactos.
       await db.query(`CREATE TEMP VIEW bad_reveal AS SELECT prediction_id, payload,
         payload_canonical, revealed_at, p_yes_bps, sha256(salt) AS salt FROM public.prediction_reveals`);
       await db.query(view.replace("CREATE VIEW public.round_reader","CREATE TEMP VIEW bad_reader")
         .replace("JOIN prediction_reveals r","JOIN bad_reveal r"));
-      const invalid = await db.query("SELECT closed,bps FROM bad_reader");
+      const invalid = await db.query("SELECT closed,bps FROM bad_reader WHERE code='001'");
       assert.deepEqual(invalid.rows,[{closed:true,bps:null}]);
       await db.query("SET LOCAL search_path = replay, pg_catalog, public");
       await db.query(`INSERT INTO predictions(agent_id,agent_version_id,market_id,revision,commitment)
         SELECT agent_id,agent_version_id,market_id,revision+1,commitment FROM final_predictions`);
-      assert.equal((await db.query("SELECT 1 FROM public.round_reader")).rowCount,0);
+      assert.equal((await db.query("SELECT 1 FROM public.round_reader WHERE code='001'")).rowCount,0);
     } finally {
       await db.query("ROLLBACK");
     }
-    await db.query("UPDATE reader_reference SET slot=slot+1");
+    await db.query("UPDATE reader_reference SET slot=slot+1 WHERE market_id=$1 AND revision=2",[round.market.id]);
     await check(unavailable);
-    await db.query("UPDATE reader_reference SET slot=slot-1");
+    await check(revealed,localPath,true);
+    await db.query("UPDATE reader_reference SET slot=slot-1 WHERE market_id=$1 AND revision=2",[round.market.id]);
     await check(revealed);
     console.log("OK reloj anticipado, apertura alterada, revisión pendiente y slot incompatible");
+  }
+
+  async function restart(db, restartCluster) {
+    const snapshot = async client => (await client.query(`SELECT code,source,revision,slot,commitment,bps
+      FROM public.round_reader ORDER BY code`)).rows;
+    const before = await snapshot(db);
+    const fresh = await restartCluster(db);
+    assert.ok(JSON.stringify(before) === JSON.stringify(await snapshot(fresh)), "Cambió el catálogo al reiniciar");
+    console.log("OK reinicio físico y misma proyección pública sin reimportar");
+    return fresh;
+  }
+
+  async function persisted(db) {
+    await Promise.all([check(proof ? revealed : hidden),check("No revelada",secondPath),
+      check(revealed,localPath,true)]);
+    for (const id of ["","999","001%27","001&ronda=002","..%2F001"]) {
+      await check(unavailable,"/lectura?ronda="+id);
+    }
+    // El hash de otra ronda sería válido en origen. No debe abrirse en el mercado local.
+    await db.query("BEGIN");
+    try {
+      if (proof) {
+        const swapped = await db.query(`UPDATE reader_fixture t SET commitment=p.commitment,
+          salt=r.salt,payload_canonical=r.payload_canonical
+          FROM predictions p JOIN prediction_reveals r ON r.prediction_id=p.id
+          WHERE p.market_id=$1 AND p.agent_id=t.agent_id AND p.revision=t.revision`,[round.market.id]);
+        assert.equal(swapped.rowCount,1);
+        const {rows} = await db.query("SELECT bps IS NULL AS hidden FROM round_reader WHERE code='local'");
+        assert.deepEqual(rows,[{hidden:true}]);
+      }
+    } finally {
+      await db.query("ROLLBACK");
+    }
+    await db.query("UPDATE reader_fixture SET locks_at=now()+interval '1 hour' WHERE revision=2");
+    await check(hidden,localPath+"&vista=despues&verified=true",true);
+    await check(proof ? revealed : hidden);
+    await db.query("UPDATE reader_fixture SET locks_at=now()-interval '1 hour' WHERE revision=2");
+    await db.query("BEGIN");
+    try {
+      await db.query("LOCK TABLE reader_rounds IN ACCESS EXCLUSIVE MODE");
+      await check(unavailable,"/lectura?ronda=001");
+    } finally {
+      await db.query("ROLLBACK");
+    }
+    await check(revealed,localPath,true);
+    await check(proof ? revealed : hidden);
   }
 
   async function close() {
@@ -122,5 +199,11 @@ export function readerExercise(host, proof) {
     console.log("Vista local "+base+"/lectura · Ctrl+C para finalizar");
     await Promise.race([once(process,"SIGINT"),once(process,"SIGTERM"),once(web,"exit")]);
   }
-  return { start, verified, close, preview, hidden:()=>check(hidden), missing:()=>check(unavailable), offline:()=>ready && check(unavailable) };
+  return { start, register, verified, restart, persisted, close, preview, missing:()=>check(unavailable),
+    offline:async () => {
+      if (!ready) return;
+      await check(unavailable);
+      await check(unavailable,localPath,true);
+    },
+  };
 }

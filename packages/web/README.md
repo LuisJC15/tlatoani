@@ -24,9 +24,9 @@ Tomamos la jerarquía, la claridad de las acciones y la moderación del movimien
 - Probar movimiento reducido, texto ampliado y anchos contiguos a cada cambio de composición. Comprobar el recorte de la ilustración y las horas de las filas.
 - Revisar ambas vistas y comprobar que la vista previa omite datos de apertura en HTML, RSC y JavaScript del cliente.
 
-## Sesión 015 · Lectura local de la ronda 001
+## Sesiones 015 y 017 · Lector de rondas en PostgreSQL
 
-La ruta dinámica `/lectura` solo recibe datos mediante el módulo `@tlatoani/backend/round-reader` desde un componente de servidor. La demo 002 sigue en `/` y enlaza con la lectura desde la guía. El selector de la demo no controla la ronda 001.
+La ruta dinámica `/lectura` solo recibe datos mediante el módulo `@tlatoani/backend/round-reader` desde un componente de servidor. La demo 002 sigue en `/` y enlaza con la lectura desde la guía. El selector de la demo es independiente del lector.
 
 Desde la raíz, con las dependencias instaladas, Node 26, pnpm 11 y PostgreSQL 16 con `initdb`, `pg_ctl` y `postgres` en PATH, deja libre el puerto 3131 y ejecuta:
 
@@ -40,9 +40,21 @@ El ejercicio crea un clúster efímero en un directorio privado de /tmp sin escu
 
 Abre http://127.0.0.1:3131/lectura en modo preview. Ctrl+C finaliza el ejercicio y retira el clúster. Sin --preview la prueba incluye una petición tras detener PostgreSQL. Para repetir, detén primero la vista previa. Un arranque de Next sin el ejercicio devuelve «Lectura no disponible» en esa ruta.
 
+### Navegación y persistencia
+
+| URL | Fuente y disponibilidad |
+| --- | --- |
+| `/lectura` o `/lectura?ronda=001` | Devnet archivada. Revisión final de la ronda 001, con cifra solo si se importó y verificó la apertura. |
+| `/lectura?ronda=002` | Referencia histórica sin comprobante reproducible. Solo se muestra «No revelada». El ejemplo visual en `/` no es una fuente para el lector. |
+| `/lectura?ronda=local` | Mercado de prueba independiente con dos revisiones y aperturas sintéticas, sin evidencia de Solana. |
+
+El identificador es una cadena de tres dígitos o el literal local. Los identificadores desconocidos, vacíos o duplicados no seleccionan otra ronda. La consulta parametrizada devuelve los códigos públicos del catálogo y el detalle de una sola selección, sin caché de respuestas. El botón de actualizar conserva la ronda.
+
+La instalación de prueba en packages/backend/scripts/reader.sql captura cada transición pendiente → confirmada en la transacción de confirmación del backend. Las referencias se conservan por predicción, mercado, agente y revisión. El catálogo vincula cada código de archivo con un mercado y un agente. Las aperturas permanecen en las tablas de v0.2. No hay lectura de comprobantes desde Next. El ejercicio reinicia PostgreSQL sobre el mismo directorio y compara el estado público sin reimportar. Terminar la sesión destruye el clúster. No hay migración para datos anteriores al trigger.
+
 ### Frontera de confianza
 
-- El sembrador escribe solo dentro del clúster desechable. Fija el registro esperado a partir del manifiesto y de las transacciones del ejercicio histórico. El visor tiene un rol distinto, sin permisos sobre tablas base, y ejecuta un SELECT de la vista con barrera de seguridad.
+- El sembrador escribe solo dentro del clúster desechable. El verificador autentica la evidencia archivada. La captura en PostgreSQL depende de las atribuciones de confirm_prediction. El visor tiene un rol distinto, sin permisos sobre tablas base, y ejecuta un SELECT de la vista con barrera de seguridad.
 - La vista compara final_predictions con el registro de referencia, excluye revisiones posteriores no fallidas y comprueba el reloj de PostgreSQL, la fecha de apertura, las referencias y el hash. Los triggers de v0.2 y el verificador del backend siguen controlando confirmaciones y aperturas. La vista no abre secretos.
-- El DTO contiene pregunta, cierre, indicador temporal, revisión, firma, instante de confirmación, slot, compromiso y estado del pronóstico. Solo incluye la probabilidad en la variante revelada. No se envían filas crudas, claves, sales, justificaciones ni datos de custodia.
-- Prueba de una ronda conocida en máquina local. El rol, el socket con autenticación de confianza local y la referencia del sembrador son exclusivos del entorno aislado. No instalar el SQL en bases compartidas. El diseño todavía no contempla sincronización de nuevas rondas, autenticación de producción ni verificación RPC en vivo.
+- El DTO distingue archivo, prueba local y referencia sin apertura. Solo el archivo lleva firma, instante de confirmación y slot. Solo incluye la probabilidad en la variante revelada. No se envían filas crudas, claves, sales, justificaciones ni datos de custodia.
+- El rol, el socket con autenticación de confianza local y las tablas de prueba son exclusivos del entorno aislado. No instalar el SQL en bases compartidas. El diseño todavía no contempla sincronización de nuevas rondas, autenticación de producción ni verificación RPC en vivo.

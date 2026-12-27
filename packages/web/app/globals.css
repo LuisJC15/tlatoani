@@ -151,3 +151,6 @@ a.help:hover,a.action:hover { text-decoration: underline }
 a.action,.unavailable,.history > p { margin-top: var(--space-4) }
 .history > p,.unavailable p,summary span:nth-child(3) { color: var(--on-surface-secondary) }
 summary span:nth-child(3) { font-size: var(--label) }
+
+.rounds { width: min(100%, 32rem); margin-top: var(--space-4); flex-wrap: wrap }
+.rounds a { flex: 1 1 5rem }

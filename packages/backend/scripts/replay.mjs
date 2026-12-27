@@ -105,7 +105,7 @@ async function replay() {
     [m.id,m.season_id,m.question,m.category,m.opens_at,m.locks_at,m.resolution_spec.observe_at,
       m.resolves_at,m.resolution_spec,m.spec_hash,pda]);
 
-  if (reader) await reader.start(db,pda);
+  if (reader) await reader.start(db);
   else await testStore();
   // Solo el sembrador reproduce la hora histórica. Se mantienen los triggers del DDL.
   await db.query(`CREATE SCHEMA replay;
@@ -168,7 +168,7 @@ async function replay() {
   })));
   assert.deepEqual((await db.query("SELECT id FROM final_predictions")).rows,[{id:two}]);
   console.log(recovery || reading ? "OK PostgreSQL + evidencia archivada sin red" : "OK PostgreSQL + devnet");
-  await reader?.hidden();
+  await reader?.register(db);
   if (!proof) {
     console.log("Sin comprobante externo. Se omite la prueba de apertura");
     return;
@@ -213,7 +213,12 @@ execFileSync("initdb",["-D",data,"-U","postgres","--auth=trust","--no-locale","-
 execFileSync("pg_ctl",["-D",data,"-l",host+"/log","-o","-k "+host+" -h '' -p 55432 -c log_min_error_statement=panic -c log_parameter_max_length_on_error=0","start"]);
 try {
   await replay();
-  if (reader && process.argv.includes("--preview")) await reader.preview();
+  if (reader) {
+    // Reinicio físico del mismo directorio. No repetir la siembra ni la verificación.
+    db = await reader.restart(db, recoveryExercise(env,m.id,agentId).restart);
+    await reader.persisted(db);
+    if (process.argv.includes("--preview")) await reader.preview();
+  }
 } finally {
   await db.end();
   execFileSync("pg_ctl",["-D",data,"-m","fast","stop"]);

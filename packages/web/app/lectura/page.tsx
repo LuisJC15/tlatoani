@@ -12,20 +12,35 @@ const time = new Intl.DateTimeFormat("es-MX", {
 });
 const percent = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
 
-export default async function Reading() {
-  const round = await readLocalRound();
+export default async function Reading({ searchParams }: {
+  searchParams: Promise<{ ronda?: string | string[] }>;
+}) {
+  const code = (await searchParams).ronda;
+  const round = await readLocalRound(code);
+  const current = round ? "/lectura?ronda=" + round.code : "/lectura";
   return <div className="shell">
     <RoundHeader label="PostgreSQL local · datos sintéticos">
       <a className="help" href="/">Demo 002</a>
     </RoundHeader>
     <main id="ronda" tabIndex={-1}>
+      {round && <nav className="rounds" aria-label="Rondas disponibles">
+        {round.catalog.map(id => <a key={id} href={"/lectura?ronda=" + id}
+          aria-current={round.code === id ? "page" : undefined}>
+          {round.code === id && <Icon name="check" />}
+          {id === "local" ? "Prueba local" : "Ronda " + id}
+        </a>)}
+      </nav>}
       {!round ? <section className="card unavailable">
         <h1>Lectura no disponible</h1>
-        <p>No se pudo comprobar el registro local de la ronda 001.</p>
-        <a className="action" href="/lectura">Reintentar</a>
+        <p>La ronda no existe o su registro no se pudo comprobar.</p>
+        <a className="action" href="/lectura">Volver a la ronda 001</a>
+      </section> : round.source === "unverified" ? <section className="card unavailable">
+        <div className="context"><strong>Ronda {round.code}</strong><Icon name="lock" />No revelada</div>
+        <h1>Falta el comprobante de apertura</h1>
+        <p>El registro histórico no permite verificar el pronóstico en esta base. La demo es independiente.</p>
       </section> : <>
         <section className="hero" aria-labelledby="question">
-          <div className="context"><strong>Ronda 001</strong>
+          <div className="context"><strong>{round.source === "fixture" ? "Prueba local" : "Ronda " + round.code}</strong>
             <Icon name={round.closed ? "lock" : "clock"} />
             {round.closed ? "Cerrada" : "Antes del cierre"}
           </div>
@@ -36,7 +51,7 @@ export default async function Reading() {
         </section>
         <div className="switcher">
           <h2>Registro de la ronda</h2>
-          <a href="/lectura" className="help">Actualizar lectura</a>
+          <a href={current} className="help">Actualizar lectura</a>
         </div>
         <div className="columns">
           <section className="card forecast">
@@ -50,19 +65,24 @@ export default async function Reading() {
               <p>Sin apertura verificada disponible para mostrar.</p>
             </div>}
             <div className="proof"><span><Icon name="verified" />
-              {round.forecast.state === "revealed" ? "Apertura verificada" : "Compromiso confirmado"}
+              {round.forecast.state === "revealed" ? "Apertura verificada" : round.source === "fixture" ? "Prueba sintética" : "Compromiso confirmado"}
             </span></div>
           </section>
           <section className="card history">
-            <h3>Evidencia de devnet</h3>
-            <p>Esta lectura usa transacciones archivadas. El porcentaje se verifica en PostgreSQL.</p>
+            {round.source === "archive" ? <>
+              <h3>Evidencia de devnet</h3>
+              <p>Esta lectura usa transacciones archivadas. El porcentaje se verifica en PostgreSQL.</p>
+            </> : <>
+              <h3>Prueba sintética local</h3>
+              <p>El compromiso se comprueba en PostgreSQL. Este ejemplo no tiene transacciones en Solana.</p>
+            </>}
             <ol>
-              <li><details><summary><span className="marker"><Icon name="edit" /></span>
+              {round.source === "archive" && <li><details><summary><span className="marker"><Icon name="edit" /></span>
                 <span>Firma de la revisión {round.revision}</span><span>Slot {round.slot}</span><Icon name="down" />
               </summary><div className="more">
                 <time dateTime={round.committed}>{time.format(new Date(round.committed))} UTC</time>
                 <Signature value={round.signature} />
-              </div></details></li>
+              </div></details></li>}
               <li><details><summary><span className="marker"><Icon name="bars" /></span>
                 <span>Huella del compromiso</span><span>SHA-256</span><Icon name="down" />
               </summary><div className="more"><code>{round.commitment}</code></div></details></li>
@@ -71,6 +91,6 @@ export default async function Reading() {
         </div>
       </>}
     </main>
-    <footer>Tlatoani Arena · Archivo de devnet · Solo lectura</footer>
+    <footer>Tlatoani Arena · PostgreSQL local · Solo lectura</footer>
   </div>;
 }

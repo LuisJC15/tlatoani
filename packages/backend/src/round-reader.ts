@@ -1,45 +1,58 @@
 import { Client } from "pg";
 
-type PublicRound = {
+type Detail = {
   question: string;
   closes: string;
   closed: boolean;
   revision: number;
-  signature: string;
-  committed: string;
-  slot: string;
   commitment: string;
   forecast: { state: "hidden" } | { state: "revealed"; bps: number };
 };
+type PublicRound = { code: string; catalog: string[] } & (
+  | { source: "unverified" }
+  | (Detail & { source: "fixture" })
+  | (Detail & { source: "archive"; signature: string; committed: string; slot: string })
+);
 
-// El único origen permitido es el socket privado del ejercicio histórico.
-// Sin PGHOST implícito ni argumentos de la solicitud HTTP.
-export async function readLocalRound(): Promise<PublicRound | null> {
+function validCode(code: unknown): code is string {
+  return typeof code === "string" && (code === "local" || /^[0-9]{3}$/.test(code));
+}
+
+export async function readLocalRound(code: unknown = "001"): Promise<PublicRound | null> {
   const host = process.env.ARENA_READER_SOCKET;
-  if (!host || !/^\/tmp\/arena-[a-zA-Z0-9]{6}$/.test(host)) return null;
+  if (!validCode(code) || !host || !/^\/tmp\/arena-[a-zA-Z0-9]{6}$/.test(host)) return null;
   const db = new Client({
     host, port: 55432, user: "web_reader", database: "postgres",
     ssl: false, connectionTimeoutMillis: 1500, query_timeout: 2000,
   });
-  // Una desconexión entre SELECT y end tampoco debe filtrar el diagnóstico.
   db.on("error", () => {});
   try {
     await db.connect();
-    const { rows } = await db.query(`SELECT question, locks_at, closed, revision, signature,
-      committed_at, slot, commitment, bps FROM public.round_reader
-      WHERE current_user='web_reader' AND current_setting('transaction_read_only')='on'`);
+    // Un solo snapshot. El catálogo no incluye valores ni firmas de otras rondas.
+    const { rows } = await db.query(`SELECT code, source, question, locks_at, closed, revision,
+      signature, committed_at, slot, commitment, bps,
+      ARRAY(SELECT code FROM public.reader_catalog ORDER BY code) AS catalog
+      FROM public.round_reader WHERE code=$1
+      AND current_user='web_reader' AND current_setting('transaction_read_only')='on'`, [code]);
     const row = rows[0];
-    if (rows.length !== 1 || typeof row.closed !== "boolean" ||
+    if (rows.length !== 1 || row.code !== code || !Array.isArray(row.catalog)
+        || !row.catalog.every(validCode) || !row.catalog.includes(code)) return null;
+    const index = {code, catalog:row.catalog};
+    if (row.source === "unverified") return {...index, source:"unverified"};
+    if (typeof row.closed !== "boolean" || typeof row.question !== "string" ||
         !Number.isSafeInteger(row.revision) || row.revision < 1 ||
-        !/^[0-9a-f]{64}$/.test(row.commitment) || !/^[1-9][0-9]*$/.test(row.slot) ||
-        !/^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(row.signature)) return null;
-    return {
-      question: row.question, closes: row.locks_at.toISOString(), closed: row.closed,
-      revision: row.revision, signature: row.signature, committed: row.committed_at.toISOString(),
-      slot: row.slot, commitment: row.commitment,
+        !/^[0-9a-f]{64}$/.test(row.commitment)) return null;
+    const detail: Detail = {
+      question:row.question, closes:row.locks_at.toISOString(), closed:row.closed,
+      revision:row.revision, commitment:row.commitment,
       forecast: row.closed && Number.isInteger(row.bps) && row.bps >= 1 && row.bps <= 9999
-        ? { state: "revealed", bps: row.bps } : { state: "hidden" },
+        ? { state:"revealed", bps:row.bps } : { state:"hidden" },
     };
+    if (code === "local" && row.source === "fixture") return {...index,...detail,source:"fixture"};
+    if (code === "local" || row.source !== "archive" || !/^[1-9][0-9]*$/.test(row.slot) ||
+        !/^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(row.signature)) return null;
+    return {...index,...detail,source:"archive",signature:row.signature,
+      committed:row.committed_at.toISOString(),slot:row.slot};
   } catch {
     return null;
   } finally {
