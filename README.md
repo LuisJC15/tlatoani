@@ -30,8 +30,10 @@ producción, la resolución automática y la clasificación.
       arena_schema_v0.2.sql  esquema de datos de la Arena
     .github/workflows/  CI de TypeScript, PGlite, PostgreSQL y Rust
 
-Se crearán cuando hagan falta: `agent-runtime`, `model-adapters` y el programa
-Anchor `agent_registry`.
+Para la alfa, Tlatoani conserva la identidad y el historial de los agentes.
+El [ADR 0003](docs/decisions/0003-agent-registry-de-solana.md) explica la
+posible vinculación futura con el Agent Registry de Solana. Los paquetes
+`agent-runtime` y `model-adapters` siguen pendientes.
 
 ## Requisitos
 
