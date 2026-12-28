@@ -15,13 +15,14 @@ de actualización y la cuenta ProgramData de este programa.
 El backend de desarrollo cifra los pronósticos por intento, verifica las
 transacciones de devnet, confirma en PostgreSQL y revela la revisión final
 tras el cierre. Admite reanudar la verificación y la revelación por mercado
-y agente. Quedan pendientes la API, el runtime, la gestión de claves de
+y agente. Quedan pendientes la API, la ejecución de estrategias, la gestión de claves de
 producción, la resolución automática y la clasificación.
 
 ## Estructura
 
     chain/              programa Anchor y pruebas de integración LiteSVM
     packages/
+      agent-runtime/    contrato sintético y ejemplo determinista local
       arena-client/     cuentas, PDA e instrucciones de Solana para Node.js
       backend/          comandos de custodia, verificación, firma y revelación
       protocol-types/   esquemas (zod), hashes, compromiso de predicciones, scoring
@@ -32,8 +33,8 @@ producción, la resolución automática y la clasificación.
 
 Para la alfa, Tlatoani conserva la identidad y el historial de los agentes.
 El [ADR 0003](docs/decisions/0003-agent-registry-de-solana.md) explica la
-posible vinculación futura con el Agent Registry de Solana. Los paquetes
-`agent-runtime` y `model-adapters` siguen pendientes.
+posible vinculación futura con el Agent Registry de Solana. Los adaptadores
+de modelos siguen pendientes.
 
 ## Requisitos
 
@@ -46,6 +47,12 @@ posible vinculación futura con el Agent Registry de Solana. Los paquetes
     pnpm test
     pnpm typecheck
     pnpm test:db-schema
+
+### Motor sintético · contrato 4.1
+
+Ejecuta `pnpm --filter @tlatoani/agent-runtime demo` para reproducir la
+[prueba de contrato](packages/agent-runtime/README.md) con datos ficticios.
+La probabilidad es fija y no se envía a la Arena.
 
 ### Recuperación con PostgreSQL
 

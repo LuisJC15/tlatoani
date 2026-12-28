@@ -1,0 +1,16 @@
+{
+  "name": "@tlatoani/agent-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "demo": "node src/demo.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tlatoani/protocol-types": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

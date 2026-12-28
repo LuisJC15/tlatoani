@@ -117,3 +117,37 @@ describe("AgentVersionSchema", () => {
     expect(AgentVersionSchema.safeParse(manipulada).success).toBe(false);
   });
 });
+
+describe("compatibilidad de plantillas", () => {
+  const fixture = {
+    template: "deterministic_v1",
+    model_id: "fixture_constant_v1",
+    max_llm_calls_per_prediction: 0,
+    tools: [],
+    p_yes_bps: 6200,
+  };
+
+  it("mantiene los valores por defecto y el hash anterior de forecaster_v1", () => {
+    const legacy = { template: "forecaster_v1", model_id: "old", instructions: "example" };
+    expect(AgentConfigSchema.parse(legacy)).toEqual({
+      ...legacy, max_llm_calls_per_prediction: 1, tools: [],
+    });
+    // Vectores calculados por separado con JSON ordenado y hashlib.
+    expect(computeConfigHash(legacy)).toBe("061c172d92cc9d37f1ffec19d65e135954c5e4235bce64952026018c999d1bbb");
+    expect(() => computeConfigHash({ ...legacy, max_llm_calls_per_prediction: 0 })).toThrow();
+    expect(() => computeConfigHash({ ...legacy, p_yes_bps: 6200 })).toThrow();
+  });
+
+  it("identifica el ejecutor determinista y sus parámetros", () => {
+    expect(computeConfigHash(fixture)).toBe("666687e921695e74bfee898663283e8634585975eabdc2c9a0470026924319ce");
+    expect(computeConfigHash({ ...fixture, p_yes_bps: 6201 })).not.toBe(computeConfigHash(fixture));
+  });
+
+  it.each([
+    { max_llm_calls_per_prediction: 1 }, { max_llm_calls_per_prediction: undefined },
+    { tools: ["market_data"] }, { instructions: "texto" }, { model_id: "otro" },
+    { p_yes_bps: 0 }, { p_yes_bps: 10000 }, { p_yes_bps: 0.5 },
+  ])("rechaza configuración determinista inválida %j", change => {
+    expect(() => computeConfigHash({ ...fixture, ...change })).toThrow();
+  });
+});
