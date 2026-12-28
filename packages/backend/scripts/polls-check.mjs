@@ -1,10 +1,45 @@
 import test from "node:test";
+import { createServer, request } from "node:http";
+import { once } from "node:events";
+import { buffer } from "node:stream/consumers";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { realpathSync, mkdtempSync, rmSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "pg";
 import { readerExercise } from "./reader.mjs";
+
+// El transporte usa el puerto del hijo. Host y Origin conservan el contrato de la demo.
+async function postTo(base,name,headers) {
+  assert.notEqual(new URL(base).port,"3131","Nunca enviar votos a la vista previa");
+  const req=request(base+"/arena/"+name,{method:"POST",
+    headers:{host:"127.0.0.1:3131",origin:"http://127.0.0.1:3131","x-arena":"demo",...headers},
+    signal:AbortSignal.timeout(6000)});
+  const response=once(req,"response");
+  req.end();
+  const [res]=await response;
+  return new Response(await buffer(res),{status:res.statusCode,headers:res.headers});
+}
+
+test("puerto ocupado · rechaza el HTTP 200 ajeno antes de cualquier POST",async()=>{
+  const methods=[];
+  const decoy=createServer((req,res)=>{methods.push(req.method);res.end("OK")});
+  decoy.listen(0,"127.0.0.1");
+  await once(decoy,"listening");
+  const web=readerExercise("/tmp/arena-000000",null);
+  try {
+    const port=decoy.address().port;
+    assert.notEqual(port,3131);
+    await assert.rejects(async()=>{
+      const base=await web.startWeb(undefined,port);
+      await postTo(base,"sesion",{});
+    },/Next no obtuvo el puerto/);
+  } finally {
+    await web.close();
+    await new Promise(resolve=>decoy.close(resolve));
+    assert.deepEqual(methods,[]);
+  }
+});
 
 test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",async()=>{
   const home=mkdtempSync("/tmp/arena-");
@@ -19,12 +54,11 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
   };
   const stop=()=>{run("pg_ctl","-D",data,"-m","fast","-w","stop");running=false};
   const web=readerExercise(home,null);
-  const origin="http://127.0.0.1:3131";
+  let base;
   let cookie="";
-  const post=(name,extra={},suffix="")=>fetch(origin+"/arena/"+name+suffix,{method:"POST",
-    headers:{origin,"x-arena":"demo",cookie,...extra}});
+  const post=(name,extra={},suffix="")=>postTo(base,name+suffix,{cookie,...extra});
   const page=async(path,rsc=false)=>{
-    const res=await fetch(origin+"/arena"+path,{headers:{cookie,...(rsc?{RSC:"1"}:{})}});
+    const res=await fetch(base+"/arena"+path,{headers:{cookie,...(rsc?{RSC:"1"}:{})}});
     assert.match(res.headers.get("cache-control"),/no-store/);
     const text=await res.text();
     assert.doesNotMatch(text,/ARENA_POLL_SOCKET|demo\.ballots|arena_demo=|\/tmp\/poll-/);
@@ -39,7 +73,7 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
   try {
     run(process.execPath,"scripts/local-db.mjs","poll-init","polls");
     start();
-    await web.startWeb(host);
+    base=await web.startWeb(host);
     const [{seconds}]=await sql("SELECT mod(extract(epoch FROM now()),180)::float AS seconds");
     if (seconds>155) await delay((181-seconds)*1000);
     const [{id}]=await sql("SELECT floor(extract(epoch FROM now())/180)::int AS id");

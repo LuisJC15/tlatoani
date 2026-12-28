@@ -1,22 +1,20 @@
 // Exclusivo del clúster efímero creado por replay.mjs.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { fork } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { once } from "node:events";
-import { setTimeout as delay } from "node:timers/promises";
 import round from "./round.json" with { type: "json" };
 import { randomBytes, randomUUID } from "node:crypto";
 import { canonicalJson, computeCommitment } from "@tlatoani/protocol-types";
 
 const ddl = readFileSync(new URL("./reader.sql", import.meta.url), "utf8");
-const base = "http://127.0.0.1:3131";
 const unavailable = "Lectura no disponible";
 const hidden = "Pronóstico oculto";
 const revealed = "Pronóstico final";
 
 export function readerExercise(host, proof, seedOnly = false) {
   assert.match(host, /^\/tmp\/arena-[a-zA-Z0-9]{6}$/);
-  let web;
+  let web, base;
   let ready = false;
   const privateValues = proof ? [proof.first, proof.second].flatMap(({salt,payload}) =>
     [salt, Buffer.from(salt,"hex").toString("base64"),payload.rationale].filter(Boolean)) : [];
@@ -88,23 +86,32 @@ export function readerExercise(host, proof, seedOnly = false) {
       assert.equal(row.allowed,false);
     }
     if (seedOnly) return;
-    await startWeb();
+    await startWeb(undefined,process.argv.includes("--preview") ? 3131 : 0);
     await check(unavailable);
     ready = true;
   }
 
-  async function startWeb(pollSocket) {
-    if (pollSocket) console.log("Demo interactiva "+base+"/arena");
-    web = spawn(process.execPath,["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p","3131"],{
-      cwd:new URL("../../web/",import.meta.url), stdio:"inherit",
+  async function startWeb(pollSocket, port=0) {
+    web = fork("node_modules/next/dist/bin/next",["start","-H","127.0.0.1","-p",String(port)],{
+      cwd:new URL("../../web/",import.meta.url),
+      execArgv:["--import",new URL("./next-listen.mjs",import.meta.url).href],
       env:{PATH:process.env.PATH,NEXT_TELEMETRY_DISABLED:"1",ARENA_READER_SOCKET:host,ARENA_POLL_SOCKET:pollSocket},
     });
-    for (let i=0;i<80;i++) {
-      assert.equal(web.exitCode,null,"No arrancó Next");
-      if (await fetch(base).then(r=>r.ok,()=>false)) return;
-      await delay(100);
-    }
-    throw new Error("No arrancó Next");
+    // Esperar al hijo que abrió el puerto antes de hacer cualquier solicitud.
+    const stopped = new AbortController();
+    web.once("exit",()=>stopped.abort());
+    const signal = AbortSignal.any([stopped.signal,AbortSignal.timeout(15000)]);
+    const [{arenaPort}] = await once(web,"message",{signal}).catch(error=>{
+      if (stopped.signal.aborted) throw new Error("Next no obtuvo el puerto",{cause:error});
+      throw error;
+    });
+    assert.ok(Number.isInteger(arenaPort) && arenaPort>0 && (port===0 || arenaPort===port));
+    base = "http://127.0.0.1:"+arenaPort;
+    const response = await fetch(base,{signal,redirect:"error"});
+    await response.body?.cancel();
+    assert.ok(response.ok,"No arrancó Next");
+    if (pollSocket) console.log("Demo interactiva "+base+"/arena");
+    return base;
   }
 
   async function register(db) {
