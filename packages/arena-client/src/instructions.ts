@@ -7,10 +7,17 @@ const system = { address: address("11111111111111111111111111111111"), role: Rol
 
 export async function createMarketInstruction(authority: Address, input: Market): Promise<Instruction> {
   const market = MarketSchema.parse(input);
-  const [[config], [key]] = await Promise.all([configPda(), marketPda(market.id)]);
+  return marketInstructionFields(authority, market.id, BigInt(Date.parse(market.locks_at)/1000),
+    BigInt(Date.parse(market.resolution_spec.observe_at)/1000), market.spec_hash);
+}
+
+// Campos serializados por Anchor. La verificación no necesita datos editoriales ni season_id.
+export async function marketInstructionFields(authority: Address, id: string, locksAt: bigint,
+  observeAt: bigint, specHash: string): Promise<Instruction> {
+  const [[config], [key]] = await Promise.all([configPda(), marketPda(id)]);
   const times = Buffer.alloc(16);
-  times.writeBigInt64LE(BigInt(Date.parse(market.locks_at) / 1000), 0);
-  times.writeBigInt64LE(BigInt(Date.parse(market.resolution_spec.observe_at) / 1000), 8);
+  times.writeBigInt64LE(locksAt, 0);
+  times.writeBigInt64LE(observeAt, 8);
   return {
     programAddress: ARENA_PROGRAM,
     accounts: [
@@ -21,7 +28,7 @@ export async function createMarketInstruction(authority: Address, input: Market)
     ],
     data: Buffer.concat([
       Buffer.from([103, 226, 97, 235, 200, 188, 251, 254]),
-      uuidBytes(market.id), times, Buffer.from(market.spec_hash, "hex"),
+      uuidBytes(id), times, Buffer.from(specHash, "hex"),
     ]),
   };
 }

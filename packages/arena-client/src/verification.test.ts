@@ -1,9 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { ARENA_PROGRAM } from "./addresses.ts";
-import { verifyDevnetPrediction } from "./verification.ts";
+import history from "./history.test.json" with {type:"json"};
+import { assertFinalizedReceipts, verifyDevnetMarket, verifyDevnetPrediction } from "./verification.ts";
 import fixture from "./devnet.test.json" with { type: "json" };
 
-const rpc = vi.hoisted(() => ({ getGenesisHash: vi.fn(), getTransaction: vi.fn(), getMultipleAccounts: vi.fn() }));
+const rpc = vi.hoisted(() => ({ getGenesisHash: vi.fn(), getSignatureStatuses: vi.fn(), getTransaction: vi.fn(), getMultipleAccounts: vi.fn() }));
 vi.mock("@solana/rpc", () => ({ createSolanaRpc: () => rpc }));
 const response = (data: unknown) => ({ send: async () => data });
 const first = fixture.transactions[0]!;
@@ -88,3 +89,23 @@ it("una revisión histórica verificable no se puede revelar si la PDA ya avanz�
   expect(rpc.getMultipleAccounts).toHaveBeenCalledWith(expect.arrayContaining([input.marketPda]),
     expect.objectContaining({ minContextSlot:536012242n,commitment:"finalized" }));
 });
+
+
+const creation = history.transactions[0]!;
+const marketInput = {...input,tx:creation.signature,authority:"9vm81Sse7T2qtfnVDhenpJqi1FZa9Sr9uKUhDEAirtXj"};
+
+it("valida la autoridad y los campos firmados de create_market",async()=>{
+  rpc.getTransaction.mockReturnValue(response(receipt(creation)));
+  expect((await verifyDevnetMarket(marketInput)).slot).toBe(BigInt(creation.slot));
+  await expect(verifyDevnetMarket({...marketInput,authority:input.agent})).rejects.toThrow();
+  await expect(verifyDevnetMarket({...marketInput,marketPda:input.agent})).rejects.toThrow();
+  await expect(verifyDevnetMarket({...marketInput,specHash:"ab".repeat(32)})).rejects.toThrow();
+});
+
+it.each([null,{confirmationStatus:"confirmed"},{slot:1n},{err:"failed"}])(
+  "rechaza una firma desconocida, no finalizada o incompatible %#",async patch=>{
+    const status=patch && {slot:BigInt(first.slot),err:null,confirmationStatus:"finalized",...patch};
+    rpc.getSignatureStatuses.mockReturnValue(response({context:{slot:536013000n},value:[status]}));
+    await expect(assertFinalizedReceipts([first])).rejects.toThrow("Estado finalizado");
+  },
+);

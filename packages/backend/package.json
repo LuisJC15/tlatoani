@@ -10,7 +10,12 @@
     "test:restart": "node scripts/replay.mjs --restart",
     "round": "node scripts/round.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:local-db": "node --test scripts/recovery-check.mjs",
+    "test:sync": "node --test scripts/reconciliation-check.mjs",
+    "db:local": "node scripts/local-db.mjs",
+    "test:reader": "node scripts/replay.mjs --reader",
+    "test:polls": "node --test scripts/polls-check.mjs"
   },
   "dependencies": {
     "@tlatoani/arena-client": "workspace:*",
@@ -19,5 +24,9 @@
   },
   "devDependencies": {
     "@types/pg": "8.23.1"
+  },
+  "exports": {
+    "./round-reader": "./src/round-reader.ts",
+    "./polls": "./src/polls.ts"
   }
 }
