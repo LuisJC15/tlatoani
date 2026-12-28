@@ -172,3 +172,34 @@ El adaptador de archivos es para desarrollo. Antes de producción faltan un
 gestor externo con aislamiento por servicio, auditoría duradera, rotación y
 revocación, pruebas de restauración conjunta de claves y copias cifradas de
 PostgreSQL, y conciliación de firmas reservadas que nunca llegaron a la red.
+
+## Custodia sintética de Ocelote y Quetzal sin red
+
+Desde la raíz, con las dependencias del workspace instaladas y los binarios
+de PostgreSQL 16 en el PATH, ejecuta como usuario sin privilegios de administrador
+
+```sh
+pnpm --filter @tlatoani/backend test:agents
+```
+
+La prueba crea un clúster desechable con socket Unix privado y carga el esquema
+v0.2 junto con `scripts/agent-pairs.sql`. La extensión pertenece al laboratorio.
+No requiere credenciales, recibos privados, un validador ni una base existente.
+Las claves viven en memoria. El proceso bloquea conexiones TCP y sustituye el
+transporte RPC por un simulador que deriva las cuentas de los mensajes firmados.
+
+`storeSyntheticPair` en `src/agent-pair.ts` usa una conexión dedicada de
+`arena_app` sin transacción activa. El coordinador identifica el mercado y fija
+las dos versiones. Los agentes reciben el mismo corte sintético. El adaptador
+guarda ambos sobres en una transacción y devuelve solo identificadores, revisiones
+y compromisos. La huella del corte es un control local de consistencia. El
+compromiso v1 sigue cubriendo exclusivamente el payload canónico y su sal.
+
+Durante la ventana abierta, repetir la última revisión con el mismo corte y
+versiones recupera los dos recibos. Una divergencia o un intento fallido bloquea
+la reutilización. La firma y la conciliación se realizan por agente. Si se pierde
+una respuesta, se verifica la firma persistida antes de considerar cualquier
+nuevo intento. El laboratorio reinicia PostgreSQL dos veces y comprueba la
+apertura de la última revisión válida al cierre. Conserva el proceso de prueba,
+las claves y el simulador en memoria durante ambos reinicios. El ejercicio cubre
+firmas y compromisos locales. La finalidad y el reloj de Solana son simulados.

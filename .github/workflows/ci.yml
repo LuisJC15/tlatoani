@@ -44,6 +44,7 @@ jobs:
           export PATH="$pg_bin:$PATH"
           initdb --version
           unset ARENA_ROUND_PROOF
+          pnpm --filter @tlatoani/backend test:agents
           pnpm --filter @tlatoani/backend test:restart
           pnpm --filter @tlatoani/backend test:reader
           pnpm --filter @tlatoani/backend test:polls
