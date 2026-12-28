@@ -76,6 +76,18 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/synthetic-scenarios:
+    dependencies:
+      '@tlatoani/agent-runtime':
+        specifier: workspace:*
+        version: link:../agent-runtime
+      '@tlatoani/protocol-types':
+        specifier: workspace:*
+        version: link:../protocol-types
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/web:
     dependencies:
       '@fontsource-variable/space-grotesk':

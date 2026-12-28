@@ -25,6 +25,7 @@ producción, la resolución automática y la clasificación.
       agent-runtime/    contrato sintético y ejemplo determinista local
       arena-client/     cuentas, PDA e instrucciones de Solana para Node.js
       backend/          comandos de custodia, verificación, firma y revelación
+      synthetic-scenarios/  escenarios privados y entregas al corte
       protocol-types/   esquemas (zod), hashes, compromiso de predicciones, scoring
     docs/
       decisions/        registro de decisiones técnicas
@@ -53,6 +54,12 @@ de modelos siguen pendientes.
 Ejecuta `pnpm --filter @tlatoani/agent-runtime demo` para reproducir la
 [prueba de contrato](packages/agent-runtime/README.md) con datos ficticios.
 La probabilidad es fija y no se envía a la Arena.
+
+### Escenarios sintéticos · 4.2
+
+Ejecuta `pnpm --filter @tlatoani/synthetic-scenarios demo` para ver tres
+entregas ficticias al mismo corte. La [guía del generador](packages/synthetic-scenarios/README.md)
+explica cómo repetir la prueba con una semilla y qué información recibe cada agente.
 
 ### Recuperación con PostgreSQL
 
