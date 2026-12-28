@@ -15,14 +15,14 @@ de actualización y la cuenta ProgramData de este programa.
 El backend de desarrollo cifra los pronósticos por intento, verifica las
 transacciones de devnet, confirma en PostgreSQL y revela la revisión final
 tras el cierre. Admite reanudar la verificación y la revelación por mercado
-y agente. Quedan pendientes la API, la ejecución de estrategias, la gestión de claves de
-producción, la resolución automática y la clasificación.
+y agente. Quedan pendientes la API, conectar las estrategias al backend, la
+gestión de claves de producción, la resolución automática y la clasificación.
 
 ## Estructura
 
     chain/              programa Anchor y pruebas de integración LiteSVM
     packages/
-      agent-runtime/    contrato sintético y ejemplo determinista local
+      agent-runtime/    contrato sintético y estrategias deterministas
       arena-client/     cuentas, PDA e instrucciones de Solana para Node.js
       backend/          comandos de custodia, verificación, firma y revelación
       synthetic-scenarios/  escenarios privados y entregas al corte
@@ -60,6 +60,12 @@ La probabilidad es fija y no se envía a la Arena.
 Ejecuta `pnpm --filter @tlatoani/synthetic-scenarios demo` para ver tres
 entregas ficticias al mismo corte. La [guía del generador](packages/synthetic-scenarios/README.md)
 explica cómo repetir la prueba con una semilla y qué información recibe cada agente.
+
+### Ocelote y Quetzal · 4.3
+
+Ejecuta `pnpm --filter @tlatoani/synthetic-scenarios strategies` para comparar
+las [dos heurísticas sintéticas](packages/agent-runtime/README.md) al mismo
+corte en tres perfiles ficticios. El ejemplo funciona localmente sin red.
 
 ### Recuperación con PostgreSQL
 

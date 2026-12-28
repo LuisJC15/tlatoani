@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { evaluate } from "./strategies.ts";
 import {
   AgentSchema, AgentVersionSchema, hashCanonical,
   PredictionPayloadSchema, type PredictionPayload,
@@ -66,8 +67,7 @@ export function runSyntheticForecast(input: unknown, assignment: unknown): Synth
       config_hash: version.config_hash,
       market_id: snapshot.market_id,
       revision,
-      p_yes_bps: version.config.p_yes_bps,
-      rationale: "Ejemplo sintético de probabilidad constante.",
+      ...evaluate(version.config, snapshot.observations),
     }),
   };
 }

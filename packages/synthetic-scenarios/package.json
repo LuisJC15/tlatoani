@@ -6,6 +6,7 @@
   "exports": { ".": "./src/index.ts" },
   "scripts": {
     "demo": "node src/demo.ts",
+    "strategies": "node src/strategies-demo.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

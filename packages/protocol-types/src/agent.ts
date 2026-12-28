@@ -27,15 +27,20 @@ const ForecasterConfigSchema = z
   })
   .strict();
 
-// Identificador del ejecutor local en el campo model_id del esquema v0.2.
-// Esta primera variante solo permite el ejemplo constante de prueba.
-export const DeterministicConfigSchema = z.strictObject({
+// El model_id fija la implementación y sus constantes. Cambiarlas requiere otro ID.
+const deterministic = z.strictObject({
   template: z.literal("deterministic_v1"),
-  model_id: z.literal("fixture_constant_v1"),
   max_llm_calls_per_prediction: z.literal(0),
   tools: z.tuple([]),
-  p_yes_bps: z.number().int().min(1).max(9999),
 });
+
+export const DeterministicConfigSchema = z.discriminatedUnion("model_id", [
+  deterministic.extend({
+    model_id: z.literal("fixture_constant_v1"),
+    p_yes_bps: z.number().int().min(1).max(9999),
+  }),
+  deterministic.extend({ model_id: z.enum(["ocelote_v1", "quetzal_v1"]) }),
+]);
 
 export const AgentConfigSchema = z.discriminatedUnion("template", [
   ForecasterConfigSchema,
