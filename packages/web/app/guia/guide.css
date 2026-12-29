@@ -1,34 +1,49 @@
-.walkthrough { max-width: 720px; margin: 20px auto 48px }
+.walkthrough { max-width: 920px; margin: 24px auto 48px }
 .walkthrough h1 { max-width: 26ch; font-size: clamp(2rem,4vw,3rem) }
 .walkthrough h1 span { display: block }
 .walkthrough h1 span,.walkthrough .formula,.lesson strong { color: var(--focus) }
-.walkthrough p,.lesson dt { color: var(--on-surface-secondary) }
-.walkthrough > p { font-size: 1.125rem }
-.walkthrough h2 { font-size: clamp(var(--title),2vw,1.375rem) }
-.walkthrough p { line-height: 1.65; max-width: 62ch }
+.walkthrough p,.lesson dt { color: var(--on-surface-secondary); line-height: 1.6; max-width: 65ch }
+.walkthrough > p strong { color: var(--warning) }
 .walkthrough .formula { font-weight: 600; letter-spacing: .015em }
-.walkthrough ol { counter-reset: step; margin: 32px 0 }
-.walkthrough li { counter-increment: step; padding-left: 48px }
-.walkthrough li + li { margin-top: 32px }
-.walkthrough li::before {
-  content: counter(step); position: absolute; inset: -5px auto auto 0;
-  display: grid; place-items: center; width: 34px; height: 34px;
+.walkthrough ol { counter-reset: step; margin: 28px 0 }
+.walkthrough li { counter-increment: step; margin-top: 10px; border: 1px solid var(--divider); border-radius: 18px }
+.walkthrough li:not(:last-child)::before,.walkthrough li:not(:last-child)::after { content: none }
+.walkthrough li:has(> details[open]) { background: var(--surface-container); border-color: var(--outline) }
+.walkthrough summary { display: flex; gap: 12px; padding: 12px; font-weight: 600; min-height: 64px }
+.walkthrough summary svg { margin-left: auto }
+.walkthrough li > details > summary::before {
+  content: counter(step); flex: none; display: grid; place-items: center; width: 34px; height: 34px;
   color: var(--focus); background: var(--primary-container); border-radius: 50%; font-weight: 700;
 }
-.walkthrough li:not(:last-child)::after { content: none }
-.walkthrough li p { margin-top: 8px }
+.walkthrough summary:focus-visible { outline-offset: 0 }
+.walkthrough details:not([open]) summary > svg { transform: none }
+.step { display: grid; gap: 14px; align-items: center; padding: 4px 14px 16px }
+.step img { display: block; width: 100%; max-width: 400px; height: auto; border-radius: 14px; margin: auto }
+.step p + p,.step p + img,.step img + p { margin-top: 12px }
 .walkthrough li a,.guide-links a {
   display: inline-flex; min-height: var(--target); gap: 8px; align-items: center; font-weight: 600;
 }
-.walkthrough li a { color: var(--primary) }
+.walkthrough li a { color: var(--primary); margin-top: 6px }
 .walkthrough a:hover { text-decoration: underline }
-.lesson { margin: 16px 0 }
-.lesson h3 { font-size: 1.125rem }
-.lesson h3 span { display: block; color: var(--focus); margin-top: 4px }
+.guide-replay { text-align: center }
+.guide-replay button { margin-top: 10px; background: var(--primary-container); color: var(--focus) }
+@media (prefers-reduced-motion: no-preference) {
+  .guide-replay:has(.sequence) .still { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-replay :is(button,.sequence) { display: none }
+}
+.lesson { margin: 0 14px 16px; border-top: 1px solid var(--divider) }
+.lesson summary { padding: 8px 0; min-height: var(--target) }
 .lesson dl { margin: 12px 0 0; font-variant-numeric: tabular-nums }
 .lesson dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--divider) }
 .lesson dd { margin: 0 }
-@media (max-width: 32rem) { .lesson dl div { flex-direction: column } }
-.guide-links { display: flex; gap: 12px; flex-wrap: wrap }
+.guide-note { font-size: var(--label) }
+.guide-links { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px }
 .guide-links a { justify-content: center; margin: 0; flex: 1 1 13rem }
 .guide-links .action { background: var(--primary); color: var(--on-primary) }
+@media (min-width: 46rem) {
+  .step { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 28px; padding: 0 26px 24px }
+  .walkthrough li > details > summary { font-size: var(--title); padding: 16px 24px }
+  .lesson { margin-inline: 26px }
+}

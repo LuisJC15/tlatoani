@@ -109,17 +109,21 @@
   .season-filter a[aria-current] { outline: 2px solid Highlight }
 }
 
-@container (min-width: 18rem) and (max-width: 46.99rem) {
-  .season-row.multi { grid-template-columns: repeat(3,minmax(0,1fr)) }
-  .season-row.multi > div { grid-column: 1 / -1 }
-  .season-row.multi a {
-    display: grid; grid-template-columns: auto 1fr; gap: 4px 6px;
-    padding: 8px; align-content: start;
-  }
-  .season-row.multi a span { margin-left: 0; font-size: var(--compact) }
-  .season-row.multi a svg { justify-self: end }
-}
 @media (min-width: 46rem) and (max-width: 57rem) {
   .season .global { width: 100% }
   html:has(.season) { scroll-padding-top: 132px }
 }
+
+.register-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 8px 16px; min-height: var(--target); border: 1px solid var(--outline);
+  background: var(--surface-container); border-radius: var(--pill);
+  color: var(--focus); font-size: var(--label); font-weight: 600;
+}
+.register-link:hover { background: var(--primary-container) }
+.register-picker { min-width: 0; max-width: 100% }
+.register-picker nav { width: 100%; display: flex; flex-direction: column; gap: 4px; margin: 8px 0 }
+.register-picker nav a { justify-content: space-between; color: var(--focus) }
+.season-scores .season-note { max-width: 68ch }
+.season-scores .season-line:last-of-type { align-items: start; margin-bottom: 18px }
+.season .trail { margin-bottom: 8px }

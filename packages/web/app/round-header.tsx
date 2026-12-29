@@ -5,8 +5,8 @@ const sections=[
   ["/","Inicio"],["/arena","Demo interactiva"],["/lectura","Archivo histórico"],["/temporada","Temporada"],
 ] as const;
 
-export function RoundHeader({ section, label, children }: {
-  section: (typeof sections)[number][0] | "example"; label?:string; children?: ReactNode;
+export function RoundHeader({ section, label, children, returnLink }: {
+  section: (typeof sections)[number][0] | "example"; label?:string; children?: ReactNode; returnLink?: ReactNode;
 }) {
   return <>
     <a className="skip" href="#ronda">Saltar al contenido</a>
@@ -22,7 +22,7 @@ export function RoundHeader({ section, label, children }: {
       </nav>
     </header>
     {section!=="/" && <div className="trail">
-      <Back/>
+      {returnLink ?? <Back/>}
       <span aria-current={section==="example"?"page":undefined}>{label}</span>
       {children}
     </div>}
