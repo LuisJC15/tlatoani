@@ -7,6 +7,7 @@
     "store": "node src/cli.ts store",
     "reveal": "node src/cli.ts reveal",
     "test:devnet": "node scripts/replay.mjs",
+    "test:brier": "node --test scripts/brier-check.mjs",
     "test:agents": "node --test scripts/agents-check.mjs",
     "test:restart": "node scripts/replay.mjs --restart",
     "round": "node scripts/round.mjs",

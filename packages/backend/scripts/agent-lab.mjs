@@ -12,7 +12,7 @@ import { ocelote, quetzal } from "../../synthetic-scenarios/src/strategy-fixture
 export const pair = revision => [ocelote,quetzal].map(a => ({...a,revision}));
 export const iso = seconds => new Date(seconds*1000).toISOString().replace(".000Z","Z");
 
-export async function laboratory(t) {
+export async function laboratory(t, {scoring=false} = {}) {
   process.umask(0o077);
   const host = mkdtempSync("/tmp/arena-pair-");
   const data = host+"/data";
@@ -42,6 +42,7 @@ export async function laboratory(t) {
     return db;
   }
   const roles = {writer:"arena_app",verifier:"arena_chain",opener:"arena_revealer"};
+  if (scoring) roles.resolver = "lab_scorer";
   async function sessions(db) {
     const workers = {};
     for (const [user,role] of Object.entries(roles)) {
@@ -58,6 +59,7 @@ export async function laboratory(t) {
   for (const file of ["../../../docs/arena_schema_v0.2.sql","./agent-pairs.sql"]) {
     await db.query(readFileSync(new URL(file,import.meta.url),"utf8"));
   }
+  if (scoring) await db.query(readFileSync(new URL("./synthetic-brier.sql",import.meta.url),"utf8"));
   for (const [user,role] of Object.entries(roles)) {
     await db.query(`CREATE ROLE ${user} LOGIN NOINHERIT; GRANT ${role} TO ${user}`);
   }
@@ -70,7 +72,17 @@ export async function laboratory(t) {
   };
 }
 
-export async function seedRounds(db,rpc,agents) {
+// Reproduce las unidades y volúmenes del vector público 4.2 con los tiempos del
+// laboratorio. Los resultados de control proceden de otra fuente y no de la semilla.
+function replaySeries(profile,market_id,opens,locks) {
+  const series = generateScenario({...example,profile,market_id},new Uint8Array(32).fill(17));
+  const shift = date => iso(opens+(Date.parse(date)-Date.parse(example.opens_at))/1000);
+  return {...series,opens_at:iso(opens),locks_at:iso(locks),
+    observations:series.observations.map(p => ({...p,
+      observed_at:shift(p.observed_at),available_at:shift(p.available_at)}))};
+}
+
+export async function seedRounds(db,rpc,agents,{resolveDelay=3600,publicVector=false} = {}) {
   for (const [i,{agent,version}] of pair(1).entries()) {
     await db.query(`WITH owner AS (INSERT INTO users(email) VALUES ($1) RETURNING id)
       INSERT INTO agents(id,owner_id,name,onchain_pubkey,created_at)
@@ -88,7 +100,8 @@ export async function seedRounds(db,rpc,agents) {
   await db.query(`INSERT INTO seasons(id,slug,name,starts_at,ends_at,rules,rules_hash)
     VALUES ($1,'lab','Sintética',$2,$3,'{}',sha256('{}'))`,[season,iso(opens),iso(locks+3600)]);
   const rounds = [];
-  for (const [profile,id] of [...Object.entries(markets),["BTC",randomUUID()]]) {
+  const repeat = publicVector ? "44444444-4444-4444-8444-444444444444" : randomUUID();
+  for (const [profile,id] of [...Object.entries(markets),["BTC",repeat]]) {
     const spec = {source:"tlatoani_fixture",series_id:"lab_"+profile,observe_at:iso(locks),
       comparison:"gt",threshold:500,scale:0,void_after_hours:1};
     const hash = computeSpecHash(spec);
@@ -96,8 +109,8 @@ export async function seedRounds(db,rpc,agents) {
     await db.query(`INSERT INTO markets(id,season_id,question,category,opens_at,locks_at,observe_at,
       resolves_at,resolution_spec,spec_hash,status,onchain_pda)
       VALUES ($1,$2,'Prueba sintética de custodia','crypto',$3,$4,$4,$5,$6,decode($7,'hex'),'open',$8)`,
-      [id,season,iso(opens),iso(locks),iso(locks+3600),spec,hash,pda]);
-    const scenario = generateScenario({...example,market_id:id,profile,opens_at:iso(opens),
+      [id,season,iso(opens),iso(locks),iso(locks+resolveDelay),spec,hash,pda]);
+    const scenario = publicVector ? replaySeries(profile,id,opens,locks) : generateScenario({...example,market_id:id,profile,opens_at:iso(opens),
       starts_at:iso(opens-1800),locks_at:iso(locks),step_seconds:600},randomBytes(32));
     const first = snapshotAt(scenario,iso(now-1800));
     const second = snapshotAt(scenario,iso(now-30));

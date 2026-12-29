@@ -203,3 +203,43 @@ nuevo intento. El laboratorio reinicia PostgreSQL dos veces y comprueba la
 apertura de la última revisión válida al cierre. Conserva el proceso de prueba,
 las claves y el simulador en memoria durante ambos reinicios. El ejercicio cubre
 firmas y compromisos locales. La finalidad y el reloj de Solana son simulados.
+
+## Resolución sintética y Brier reproducible
+
+Con los mismos requisitos locales de `test:agents`, ejecutar desde la raíz
+
+```sh
+pnpm --filter @tlatoani/backend test:brier
+```
+
+El ejercicio crea su propio PostgreSQL temporal. Usa el vector público de
+escenarios 4.2 con fechas trasladadas al reloj del laboratorio. Solo en esta
+prueba, cuatro observaciones independientes de control (501, 500, 499, 502)
+se comparan con un umbral ficticio de 500 mediante `gt`. La igualdad produce
+NO. Estas unidades abstractas y las dos rondas BTC, una ETH y una SOL sirven
+para comprobar el algoritmo. Carecen de valor como evaluación de mercado.
+
+El coordinador fija el SHA-256 del JSON canónico de cada observación antes de
+recibir pronósticos. La huella se guarda fuera de los permisos del escritor.
+Los agentes reciben únicamente sus instantáneas. Tras `resolves_at`, el
+resolutor verifica el vínculo con mercado, especificación, serie y fecha,
+evalúa la regla y registra el dato y el resultado en `resolutions`. Un intento
+previo incompatible detiene el ejercicio. No se hacen correcciones automáticas.
+
+El cálculo vuelve a verificar la evidencia firmada con el simulador local de
+4.4, el compromiso revelado y la resolución vigente. Para una probabilidad
+en puntos base y un resultado binario y, la fracción exacta es
+`(bps - 10000*y)² / 100000000`. Se almacena con ocho decimales en la tabla
+privada `synthetic_brier`, ligada a la predicción y a la resolución. La tabla
+general `prediction_scores` requiere además una puntuación logarítmica que
+queda fuera del ejercicio. El script SQL del laboratorio solo se carga en
+el clúster desechable.
+
+El informe de prueba distingue `unresolved`, `missing`, `pending`,
+`unrevealed` y `scored`. Solo este último incluye un Brier. Se comprueba la
+cobertura con un control resuelto sin predicciones y otro anulado. No se
+imputan puntos, ni se consultan votos o calculan clasificaciones.
+
+Los ocho valores esperados son reproducibles. Las claves, firmas, sales,
+identificadores de intento y fechas cambian entre ejecuciones. El reinicio
+conserva la base durante la prueba y al terminar se elimina el clúster.
