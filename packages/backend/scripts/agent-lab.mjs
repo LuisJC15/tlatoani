@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Client } from "pg";
-import { computeSpecHash } from "@tlatoani/protocol-types";
+import { canonicalize, computeSpecHash } from "@tlatoani/protocol-types";
 import { signerAddress } from "@tlatoani/arena-client";
 import { generateScenario, snapshotAt } from "@tlatoani/synthetic-scenarios";
 import { example, markets } from "../../synthetic-scenarios/src/fixture.ts";
@@ -82,7 +82,19 @@ function replaySeries(profile,market_id,opens,locks) {
       observed_at:shift(p.observed_at),available_at:shift(p.available_at)}))};
 }
 
-export async function seedRounds(db,rpc,agents,{resolveDelay=3600,publicVector=false} = {}) {
+// El coordinador fija el dato de control antes de los pronósticos.
+export async function pin(db,id,units) {
+  const {rows:[m]} = await db.query(`SELECT resolution_spec AS spec,encode(spec_hash,'hex') AS hash
+    FROM markets WHERE id=$1`,[id]);
+  const raw = Object.freeze({v:1,market_id:id,source:m.spec.source,series_id:m.spec.series_id,
+    observed_at:m.spec.observe_at,spec_hash:m.hash,units});
+  const digest = createHash("sha256").update(canonicalize(raw)).digest();
+  await db.query("INSERT INTO synthetic_events(market_id,ocelote,quetzal,digest) VALUES($1,$2,$3,$4)",
+    [id,...pair(1).map(a => a.agent.id),digest]);
+  return raw;
+}
+
+export async function seedLab(db,rpc,agents,age=3600) {
   for (const [i,{agent,version}] of pair(1).entries()) {
     await db.query(`WITH owner AS (INSERT INTO users(email) VALUES ($1) RETURNING id)
       INSERT INTO agents(id,owner_id,name,onchain_pubkey,created_at)
@@ -95,21 +107,31 @@ export async function seedRounds(db,rpc,agents,{resolveDelay=3600,publicVector=f
   const season = randomUUID();
   const {rows:[{now}]} = await db.query("SELECT floor(extract(epoch FROM clock_timestamp()))::int AS now");
   // Margen de ejecución local. Fechas y umbral exclusivos de esta prueba.
-  const opens = now-3600, locks = now+10;
+  const opens = now-age, locks = now+10;
   rpc.time = now;
   await db.query(`INSERT INTO seasons(id,slug,name,starts_at,ends_at,rules,rules_hash)
     VALUES ($1,'lab','Sintética',$2,$3,'{}',sha256('{}'))`,[season,iso(opens),iso(locks+3600)]);
+  return {season,now,opens,locks};
+}
+
+export async function addLabMarket(db,rpc,{season,opens,locks},id,profile,threshold,resolveDelay) {
+  const spec = {source:"tlatoani_fixture",series_id:"lab_"+profile,observe_at:iso(locks),
+    comparison:"gt",threshold,scale:0,void_after_hours:1};
+  const hash = computeSpecHash(spec);
+  const pda = await rpc.market(id,opens,locks,hash);
+  await db.query(`INSERT INTO markets(id,season_id,question,category,opens_at,locks_at,observe_at,
+    resolves_at,resolution_spec,spec_hash,status,onchain_pda)
+    VALUES ($1,$2,'Prueba sintética de custodia','crypto',$3,$4,$4,$5,$6,decode($7,'hex'),'open',$8)`,
+    [id,season,iso(opens),iso(locks),iso(locks+resolveDelay),spec,hash,pda]);
+}
+
+export async function seedRounds(db,rpc,agents,{resolveDelay=3600,publicVector=false} = {}) {
+  const clock = await seedLab(db,rpc,agents);
+  const {now,opens,locks} = clock;
   const rounds = [];
   const repeat = publicVector ? "44444444-4444-4444-8444-444444444444" : randomUUID();
   for (const [profile,id] of [...Object.entries(markets),["BTC",repeat]]) {
-    const spec = {source:"tlatoani_fixture",series_id:"lab_"+profile,observe_at:iso(locks),
-      comparison:"gt",threshold:500,scale:0,void_after_hours:1};
-    const hash = computeSpecHash(spec);
-    const pda = await rpc.market(id,opens,locks,hash);
-    await db.query(`INSERT INTO markets(id,season_id,question,category,opens_at,locks_at,observe_at,
-      resolves_at,resolution_spec,spec_hash,status,onchain_pda)
-      VALUES ($1,$2,'Prueba sintética de custodia','crypto',$3,$4,$4,$5,$6,decode($7,'hex'),'open',$8)`,
-      [id,season,iso(opens),iso(locks),iso(locks+resolveDelay),spec,hash,pda]);
+    await addLabMarket(db,rpc,clock,id,profile,500,resolveDelay);
     const scenario = publicVector ? replaySeries(profile,id,opens,locks) : generateScenario({...example,market_id:id,profile,opens_at:iso(opens),
       starts_at:iso(opens-1800),locks_at:iso(locks),step_seconds:600},randomBytes(32));
     const first = snapshotAt(scenario,iso(now-1800));

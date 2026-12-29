@@ -243,3 +243,70 @@ imputan puntos, ni se consultan votos o calculan clasificaciones.
 Los ocho valores esperados son reproducibles. Las claves, firmas, sales,
 identificadores de intento y fechas cambian entre ejecuciones. El reinicio
 conserva la base durante la prueba y al terminar se elimina el clúster.
+
+## Temporada matemática sintética v1
+
+Desde la raíz, con las dependencias del workspace instaladas, usar
+
+```sh
+pnpm --filter @tlatoani/backend season
+pnpm --filter @tlatoani/backend season --seed=18
+pnpm --filter @tlatoani/backend season --gaps
+pnpm --filter @tlatoani/backend test:season
+```
+
+Los tres primeros comandos usan Node sin red ni base de datos. El último
+requiere PostgreSQL local como `test:brier`. Todas las semillas son públicas
+de prueba (enteros sin signo de 32 bits, 17 por defecto). No introducir
+secretos. El laboratorio no firma ni publica el registro matemático.
+
+### Diseño del ejercicio
+
+El calendario aprobado abarca 30 días con intervalos de cuatro horas. En este
+ejercicio cada intervalo abre tres perfiles ficticios independientes, BTC, ETH
+y SOL. Cada trayectoria comienza de nuevo con 500 unidades. El calendario y
+los identificadores son estables entre semillas. El manifiesto y la huella
+del registro distinguen las ejecuciones.
+
+El generador v1 produce 17 observaciones cada 15 minutos, de 0 a 16. Los
+regímenes se fijan por bloques de 45 intervalos. A la unidad de precio del
+punto i se le suma 0, i, −i o 4 × (i mod 2), respectivamente. No se modifica
+el volumen. Ambas estrategias v1 reciben el mismo corte inmutable de 13
+puntos, sin el resto de la serie, semilla, resultados, rival ni votos.
+El corte es a las tres horas, el cierre virtual a las tres horas y cuarto y
+la observación a las cuatro horas. La pregunta de prueba es si el último
+valor supera estrictamente el del corte. Una igualdad produce NO. La
+multiplicidad, estos tiempos relativos, el evento y los regímenes son
+parámetros del laboratorio. Las trayectorias no modelan activos reales.
+
+La resolución y el Brier por observación reutilizan 4.5. Las sumas se guardan
+en cienmillonésimas enteras. Las medias se redondean una vez a ocho decimales,
+con las mitades hacia arriba. Cada agente tiene su propia cobertura. El bloque
+`paired` solo compara eventos resueltos con ambos pronósticos y usa 50 % como
+referencia constante. En `--gaps` faltan el primer pronóstico BTC de Ocelote,
+el segundo ETH de Quetzal y ambos del cuarto BTC. El tercer SOL queda sin
+resolver. No se imputa Brier. La diferencia con el valor para faltantes de
+ADR-0002 queda pendiente antes de cualquier clasificación formal.
+
+### Auditoría y reinicio
+
+`--audit` emite JSONL canónico, una línea por mercado. El resumen incluye
+el hash de dominio `TLATOANI/LAB-LEDGER/v1` sobre el objeto con `manifest`
+y `rows`. Para recuperar una salida interrumpida se requieren las líneas
+completas en orden desde la primera y las mismas opciones. El proceso regenera
+el ejercicio y compara cada línea antes de emitir únicamente el sufijo.
+Usar archivos separados para la entrada y la salida. Ejemplo desechable
+
+```sh
+dir=$(mktemp -d)
+pnpm --filter @tlatoani/backend season --audit > "$dir/total.jsonl"
+head -n 211 "$dir/total.jsonl" > "$dir/parcial.jsonl"
+pnpm --filter @tlatoani/backend season --resume < "$dir/parcial.jsonl" > "$dir/resto.jsonl"
+cat "$dir/parcial.jsonl" "$dir/resto.jsonl" | cmp - "$dir/total.jsonl"
+```
+
+El registro permite reproducir el experimento. No autentica una fuente externa.
+El test de integración toma el primer intervalo de cada régimen, rota los
+perfiles y traslada los tiempos al reloj de PostgreSQL. Conserva observaciones,
+umbral y resultado, comprime la espera final y observa al cierre. Solo esos
+cuatro mercados recorren custodia, firmas y apertura con RPC simulado.

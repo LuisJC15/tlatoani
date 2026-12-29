@@ -5,7 +5,7 @@ import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
 import { canonicalize } from "@tlatoani/protocol-types";
 import { signerAddress } from "@tlatoani/arena-client";
 import { syntheticRpc } from "../../arena-client/scripts/synthetic-rpc.mjs";
-import { laboratory, pair, seedRounds } from "./agent-lab.mjs";
+import { laboratory, pair, pin, seedRounds } from "./agent-lab.mjs";
 import { storeSyntheticPair } from "../src/agent-pair.ts";
 import { submitStored } from "../src/submit.ts";
 import { verifyPrediction } from "../src/verify.ts";
@@ -14,19 +14,6 @@ import { resolveSynthetic, scoreSynthetic } from "../src/synthetic-resolution.ts
 
 const signer = () => crypto.subtle.generateKey("Ed25519",false,["sign","verify"]);
 const states = scores => scores.map(s => s.state);
-
-// Vectores independientes del camino de precios y de las decisiones de los agentes.
-// Se registra el hash antes de pronosticar. Nunca se adjunta el dato a la ronda.
-async function pin(db,id,units) {
-  const {rows:[m]} = await db.query(`SELECT resolution_spec AS spec,encode(spec_hash,'hex') AS hash
-    FROM markets WHERE id=$1`,[id]);
-  const raw = Object.freeze({v:1,market_id:id,source:m.spec.source,series_id:m.spec.series_id,
-    observed_at:m.spec.observe_at,spec_hash:m.hash,units});
-  const digest = createHash("sha256").update(canonicalize(raw)).digest();
-  await db.query("INSERT INTO synthetic_events(market_id,ocelote,quetzal,digest) VALUES($1,$2,$3,$4)",
-    [id,...pair(1).map(a => a.agent.id),digest]);
-  return raw;
-}
 
 test("4.5 · resolución y Brier de ambas estrategias en PostgreSQL aislado", async t => {
   const {publicKey,privateKey} = generateKeyPairSync("rsa",{modulusLength:3072});
