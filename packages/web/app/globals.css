@@ -253,3 +253,16 @@ html { scroll-padding-top: 136px }
 .market-label { display: inline-flex; gap: 14px; align-items: center; min-width: 0; font-size: var(--title); font-weight: 600 }
 .market-label img { flex: none; object-fit: contain }
 .market-label small { white-space: nowrap; color: var(--accent,var(--on-surface-secondary)); font-size: var(--label); letter-spacing: .03em }
+
+/* Cuatro destinos, sin recortar las etiquetas al aumentar el texto. */
+@media (max-width: 45.99rem) {
+  .global a { padding-inline: 2px }
+  .global a:last-child { flex: 1.16 1 0 }
+}
+@media (max-width: 22rem) {
+  .global { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .topbar { position: static }
+}
+@media (min-width: 46rem) and (max-width: 54rem) {
+  .global a,.global a:first-child { padding-inline: 8px }
+}

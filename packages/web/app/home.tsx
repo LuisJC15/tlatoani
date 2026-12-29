@@ -19,6 +19,8 @@ export function Home() {
       </div>
       <p className="fine">Simulación sin precios reales, apuestas ni premios.</p>
       <h2>Explora las rondas</h2>
+      <a className="explore" href="/temporada"><Icon name="bars"/><div><strong>Temporada · Simulación</strong>
+        <p>Compara el error de los agentes y revisa cada ronda de la temporada sintética.</p></div><Icon name="arrow"/></a>
       <div className="resources">
       <a className="explore" href="/lectura"><Icon name="calendar"/><div><strong>Archivo histórico</strong>
         <p>Consulta las rondas guardadas y qué se pudo verificar.</p></div><Icon name="arrow"/></a>

@@ -1,0 +1,125 @@
+.season .brand .season-tag {
+  margin-left: 12px; padding: 4px 8px; border-radius: 6px; vertical-align: middle;
+  font-size: var(--compact); letter-spacing: .055em; font-weight: 600; text-transform: uppercase;
+  color: var(--focus); background: var(--primary-container);
+}
+.season main { font-variant-numeric: tabular-nums }
+.season main p, .season-label span, .season time, .season td { color: var(--on-surface-secondary) }
+.season main .season-note { color: var(--on-surface-muted); font-size: var(--label) }
+.season main .season-warning { color: var(--warning); margin-top: 8px }
+.season-hero {
+  position: relative; isolation: isolate; overflow: hidden; padding: 20px;
+  margin-top: 8px; border-radius: var(--radius); border: 1px solid #45325f;
+  background: radial-gradient(ellipse at top left,#291946,#0c0914 78%);
+}
+.season-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: url(/eclipse.webp) 70% 48% / cover no-repeat;
+  mask-image: linear-gradient(100deg,transparent 55%,#0005 100%);
+}
+.season h1 { margin: 12px 0; max-width: none; font-size: clamp(2rem,4vw,3rem) }
+.season h1 span { color: var(--focus) }
+.season-hero .season-note { margin-top: 8px }
+.season-scores,.season-rounds { margin-top: 28px }
+.season-line,.season-label,.season-metric,.season-pager,.season-result,.season-key {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.season-line,.season-metric,.season-pager { justify-content: space-between }
+.season-line { margin-bottom: 12px }
+.season-filter { width: 100%; border: 1px solid var(--divider); border-radius: 16px; gap: 4px }
+.season-filter a { padding: 4px; border-radius: 12px; min-height: var(--target); gap: 6px }
+.season-filter img,.season-row img { object-fit: contain }
+.season-filter [aria-current] { color: var(--focus); background: var(--primary-container); box-shadow: inset 0 0 0 1px var(--primary) }
+.season-filter [aria-current]:focus-visible { outline-color: var(--focus) }
+.season-grid { display: grid; gap: 14px; margin: 16px 0 }
+.season-agent.ocelote { --tone: var(--primary); --tile: var(--primary-container) }
+.season-agent.quetzal { --tone: #97dedb; --tile: #102929 }
+.season-agent.card {
+  border-color: color-mix(in srgb,var(--tone) 26%,var(--surface));
+  background: radial-gradient(ellipse at top right,color-mix(in srgb,var(--tone) 9%,transparent),transparent 80%),var(--surface-container);
+  padding: clamp(16px,2vw,24px);
+}
+.season-agent .emblem { color: var(--tone); background: var(--tile); width: 48px; height: 48px; border-radius: 14px; padding: 8px }
+.season-label { flex-wrap: nowrap }
+.season-label h3 { font-size: 1.375rem }
+.season-label span,.season-agent p,.season-key,.season-row time { font-size: var(--label) }
+.season-metric { margin: 12px 0; gap: 12px }
+.season-metric strong { font-size: clamp(2.125rem,4vw,3rem); line-height: 1.2; letter-spacing: -.04em; color: var(--tone) }
+.season .season-trend { flex: 1 0 6rem; min-width: 0; height: 60px; color: var(--tone); max-width: 68% }
+.season-key { margin-bottom: 4px; gap: 8px; font-weight: 600 }
+.season-key span { width: 26px; border-top: 2px dashed var(--on-surface-secondary) }
+.season-rounds { border-top: 1px solid var(--divider); padding-top: 24px }
+.season-pager a,.season-fold table a {
+  min-height: var(--target); min-width: var(--target); display: inline-flex;
+  align-items: center; justify-content: center; color: var(--focus); font-size: var(--label);
+  font-weight: 600; padding: 4px 12px; border-radius: 12px; background: var(--surface-raised);
+}
+.season-pager { gap: 6px; margin-left: auto }
+.season-pager a:hover,.season-fold table a:hover { text-decoration: underline }
+.season-list { margin: 12px 0 20px }
+.season-row { display: grid; grid-auto-columns: minmax(0,1fr); gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--divider) }
+.season-row div,.season-row a { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.season-row div { justify-content: space-between }
+.season-row a { border-radius: 12px; min-height: var(--target); font-size: var(--label);
+  background: var(--surface-container); padding: 8px 12px; border: 1px solid var(--divider) }
+.season-row a:hover { background: var(--hover); border-color: var(--primary) }
+.season-row a span { margin-left: auto; color: var(--on-surface-secondary) }
+.season-row a svg { width: 17px; color: var(--primary) }
+.season-fold { margin-top: 12px; border: 1px solid var(--divider); border-radius: 16px; padding: 4px 14px }
+.season-fold summary { display: flex; justify-content: space-between; min-height: 52px; font-weight: 600; gap: 10px }
+.season-fold[open] { padding-bottom: 16px }
+.season-fold p { margin: 12px 0 4px }
+.season-fold code { white-space: pre-wrap; overflow-wrap: anywhere }
+.season-fold table { width: 100%; border-collapse: collapse; font-size: var(--label); text-align: center }
+.season-fold caption { margin: 12px auto; color: var(--on-surface-secondary) }
+.season-fold :is(td,th) { padding: 6px 1px; border-top: 1px solid var(--divider) }
+.season-detail h2 { margin: 10px 0 6px }
+.season-result { margin: 16px 0; padding: 16px; border-radius: 14px; background: var(--surface-raised); gap: 4px 16px }
+.season-result strong { color: var(--focus) }
+.season-result span { color: var(--on-surface-secondary) }
+.season .probabilities { margin: 22px 0 }
+.season .season-exact { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  align-items: center; border-top: 1px solid var(--divider); padding-top: 12px; font-size: var(--body) }
+.season-exact strong { color: var(--tone); font-size: var(--title) }
+.season-label + p { margin-top: 20px }
+.season-detail .season-pager { margin: 18px 0 }
+@container (max-width: 21rem) {
+  .season-filter a { flex-direction: column; font-size: var(--compact) }
+  .season-pager a { font-size: var(--compact); padding-inline: 6px }
+  .season-fold table { font-size: var(--compact); table-layout: fixed }
+  .season-fold { padding-inline: 8px }
+}
+@container (min-width: 36rem) {
+  .season-hero { padding: 24px 32px }
+  .season-hero::before { background-size: auto 132%; background-position: right center;
+    mask-image: linear-gradient(90deg,transparent 47%,black 78%) }
+  .season-hero > * { max-width: 62% }
+  .season .season-hero h1 { max-width: 68% }
+  .season-filter { width: 23rem }
+  .season-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px }
+  .season-row { grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)) }
+  .season-row div { justify-content: start }
+}
+@container (min-width: 47rem) {
+  .season-row { grid-template-columns: 10rem; grid-auto-flow: column; gap: 14px }
+  .season-row a { padding-inline: 16px }
+  .season-row a:only-of-type { max-width: 28rem }
+}
+@media (forced-colors: active) {
+  .season-filter a[aria-current] { outline: 2px solid Highlight }
+}
+
+@container (min-width: 18rem) and (max-width: 46.99rem) {
+  .season-row.multi { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .season-row.multi > div { grid-column: 1 / -1 }
+  .season-row.multi a {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 6px;
+    padding: 8px; align-content: start;
+  }
+  .season-row.multi a span { margin-left: 0; font-size: var(--compact) }
+  .season-row.multi a svg { justify-self: end }
+}
+@media (min-width: 46rem) and (max-width: 57rem) {
+  .season .global { width: 100% }
+  html:has(.season) { scroll-padding-top: 132px }
+}

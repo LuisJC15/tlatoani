@@ -51,7 +51,7 @@ function stats(rows: Row[], agent: Agent) {
   return {n,missing:rows.filter(r => !r[agent]).length,sum_1e8:sum.toString(),mean};
 }
 
-function group(rows: Row[]) {
+export function group(rows: Row[]) {
   const resolved = rows.filter(r => r.result);
   const paired = resolved.filter(r => r.ocelote && r.quetzal);
   const yes = resolved.filter(r => r.result!.outcome).length;

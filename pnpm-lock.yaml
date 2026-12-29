@@ -65,13 +65,13 @@ importers:
       '@tlatoani/protocol-types':
         specifier: workspace:*
         version: link:../protocol-types
+      '@tlatoani/synthetic-scenarios':
+        specifier: workspace:*
+        version: link:../synthetic-scenarios
       pg:
         specifier: 8.23.1
         version: 8.23.1
     devDependencies:
-      '@tlatoani/synthetic-scenarios':
-        specifier: workspace:*
-        version: link:../synthetic-scenarios
       '@types/pg':
         specifier: 8.23.1
         version: 8.23.1
