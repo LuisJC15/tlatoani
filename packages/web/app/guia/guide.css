@@ -47,3 +47,10 @@
   .walkthrough li > details > summary { font-size: var(--title); padding: 16px 24px }
   .lesson { margin-inline: 26px }
 }
+
+.step.confirmation { align-items: start }
+.step.confirmation img { margin-top: 16px }
+@media (min-width: 46rem) {
+  .confirmation > div { display: grid; grid-template-rows: subgrid; grid-row: span 2; gap: 0; align-self: start }
+  .confirmation img { margin-bottom: auto }
+}

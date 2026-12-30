@@ -33,14 +33,18 @@ test("Next · la temporada es de solo lectura en HTML y RSC",async t=>{
     }
 
     const overview=await page("");
-    assert.ok(overview.includes(report.digest));
-    assert.ok(overview.includes(report.total.paired.ocelote));
+    assert.ok(!overview.includes(report.digest));
+    assert.match(overview,/Metodología y evidencia/);
+    const methodology=await page("","/metodologia");
+    assert.ok(methodology.includes(report.digest));
+    assert.ok(methodology.includes(report.total.paired.ocelote));
     assert.ok(!overview.includes(first.snapshot_hash));
     assert.doesNotMatch(overview,/season-list|season-row|Rondas del día/);
     assert.match(overview,/Ver registro del mercado/);
     for (const market of season.manifest.profiles) {
       const filtered=await page("?mercado="+market);
-      assert.ok(filtered.includes(report.markets[market].paired.quetzal));
+      assert.ok(filtered.includes(Number(report.markets[market].paired.quetzal).toFixed(4)));
+      assert.ok((await page("?mercado="+market,"/metodologia")).includes(report.markets[market].paired.quetzal));
       assert.doesNotMatch(filtered,/season-list|season-row|Rondas del día/);
       const path="/"+market.toLowerCase();
       assert.ok(filtered.includes("/temporada"+path));
@@ -55,14 +59,29 @@ test("Next · la temporada es de solo lectura en HTML y RSC",async t=>{
       }
       const sample=season.rows.find(r=>r.interval===179 && r.profile===market);
       const entry=await page("?ronda=180",path);
-      assert.ok(entry.includes(sample.snapshot_hash));
+      assert.ok(!entry.includes(sample.snapshot_hash));
+      const evidence=await page("?mercado="+market+"&ronda=180","/metodologia");
+      assert.ok(evidence.includes(sample.snapshot_hash));
+      assert.ok(evidence.includes("/temporada"+path+"?ronda=180"));
+      assert.ok(entry.includes("/temporada/metodologia?mercado="+market));
       assert.ok(entry.includes("/temporada"+path+"?dia=30#rondas"));
       assert.ok(last.includes("/temporada?mercado="+market));
     }
     const detail=await page("?mercado=BTC&ronda=1");
-    for (const value of [first.snapshot_hash,first.result.digest,first.ocelote.brier,first.quetzal.brier]) {
-      assert.ok(detail.includes(value));
+    const audit=await page("?mercado=BTC&ronda=1","/metodologia");
+    for (const value of [first.snapshot_hash,first.result.digest,first.result.raw.spec_hash]) {
+      assert.ok(audit.includes(value) && !detail.includes(value));
     }
+    assert.ok(!audit.includes(season.rows[1].snapshot_hash));
+    for (const value of [first.ocelote.brier,first.quetzal.brier]) assert.ok(detail.includes(value) && audit.includes(value));
+    assert.doesNotMatch(detail,/²|--audit/);
+    assert.match(audit,/²/);
+    const pending=await page("?mercado=SOL&ronda=3&muestra=faltantes","/metodologia");
+    assert.match(pending,/Sin resolver/);
+    assert.ok(!pending.includes(season.rows[8].result.digest));
+    const invalidMethod=await page("?mercado=SOL&ronda=2&reveal=true","/metodologia");
+    assert.match(invalidMethod,/Vista no disponible/);
+    assert.ok(!invalidMethod.includes(report.digest));
     assert.ok(!detail.includes(season.rows[1].snapshot_hash));
     assert.match(await page("?mercado=SOL&ronda=180"),/del día siguiente/);
 
@@ -92,6 +111,7 @@ test("Next · la temporada es de solo lectura en HTML y RSC",async t=>{
   const html=await guide.text();
   assert.match(html,/Tu voto indica a quién prefieres/);
   assert.match(html,/Ver cómo votar/);
+  assert.ok(html.indexOf("confirmar.png")<html.indexOf("registrado.png"));
   assert.doesNotMatch(html,/<img[^>]+voto\.gif/);
   for (const image of ["mercado","apoyo","confirmar","registrado","cierre","brier","voto"]) {
     const gif=image==="voto";

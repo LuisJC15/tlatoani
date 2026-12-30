@@ -5,8 +5,8 @@ import { Icon } from "../icons";
 import { Emblem } from "../emblem";
 import { Probabilities } from "../probabilities";
 import { markets, tickers } from "../markets";
+import { summary, record } from "./links";
 import "./season.css";
-
 
 type Overview = Extract<SeasonView,{kind:"overview"}>;
 type Detail = Extract<SeasonView,{kind:"detail"}>;
@@ -19,21 +19,6 @@ const count = new Intl.NumberFormat("es-MX");
 const date = new Intl.DateTimeFormat("es-MX",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 const hour = (s:string) => s.slice(11,16);
 const score = (s:string|null) => s ? Number(s).toFixed(4) : "—";
-
-function summary(gaps:boolean,market?:Profile) {
-  const p = new URLSearchParams();
-  if (market) p.set("mercado",market);
-  if (gaps) p.set("muestra","faltantes");
-  return "/temporada"+(p.size?"?"+p:"");
-}
-
-function record(market:Profile,gaps:boolean,day=1,round?:number) {
-  const p = new URLSearchParams();
-  if (round) p.set("ronda",String(round));
-  else if (day>1) p.set("dia",String(day));
-  if (gaps) p.set("muestra","faltantes");
-  return "/temporada/"+market.toLowerCase()+(p.size?"?"+p:"");
-}
 
 function RegisterLink({view}:{view:Overview}) {
   const {profile,gaps,day} = view.query;
@@ -55,7 +40,7 @@ function Heading({view}:{view:SeasonView}) {
         ? date.formatRange(new Date(s.start),new Date(s.end)) : "Datos sintéticos"}</div>
     {view.kind==="overview" ? <>
       <h1>Temporada <span>sintética</span></h1>
-      <p>{s.days} días · {s.markets} mercados · {count.format(s.forecasts)} pronósticos</p>
+      <p>{s.days} días · {s.intervals} intervalos · {s.markets} mercados · {count.format(s.forecasts)} pronósticos</p>
     </> : <>
       <h1>{markets[view.profile]} <span>· {view.profile}</span></h1>
       <p>Ronda {view.round} de {s.intervals} · {date.format(new Date(view.detail.closed))}</p>
@@ -87,7 +72,7 @@ function Scores({view}:{view:Overview}) {
       <h2>Brier medio{query.profile?" · "+markets[query.profile]:""}</h2>
       <Filters view={view}/>
     </div>
-    <p>Menor Brier significa menos error. Se comparan {stats.paired.n} mercados con pronósticos de ambos agentes.</p>
+    <p>El Brier mide el error de los pronósticos. Menor es mejor. Se comparan {stats.paired.n} mercados con pronósticos de ambos agentes.</p>
     <div className="season-grid">
       {agents.map(agent=>{
         const metric=stats[agent.id];
@@ -128,7 +113,7 @@ function Rounds({view}:{view:Overview}) {
         {day<season.days && <a href={link(day+1)}>Día siguiente →</a>}
       </div>
     </div>
-    <p>Abre una ronda para ver los pronósticos y el cálculo. «Sí» indica que el valor final superó el del corte.</p>
+    <p>Abre una ronda para ver los pronósticos y su Brier. «Sí» indica que el valor final superó el del corte.</p>
     <div className="season-list">
       {rounds.map(r=><div className="season-row" key={r.number}>
         <div><strong>Ronda {r.number}</strong> <time dateTime={r.opens}>{hour(r.opens)}</time></div>
@@ -174,12 +159,11 @@ function Round({view}:{view:Detail}) {
           {forecast.state==="shown" ? <>
             <Probabilities bps={forecast.bps}/>
             <p className="season-exact">Brier <strong>{forecast.brier}</strong></p>
-            <p>({(forecast.bps/10000).toFixed(4)} − {d.result?.yes?1:0})²</p>
           </> : <p>{forecast.state==="missing"?"Sin pronóstico para esta ronda.":"Pronóstico oculto."} Sin puntuación.</p>}
         </article>;
       })}
     </div>
-    <p>El Brier mide el error de la probabilidad de «Sí». Usamos 1 para «Sí» y 0 para «No». Menor es mejor.</p>
+    <p>El Brier mide el error de la probabilidad de «Sí». Cuanto menor, mejor.</p>
     <div className="season-pager">
       {round>1 && <a href={link(round-1)}>← Ronda anterior</a>}
       {round<view.season.intervals && <a href={link(round+1)}>Ronda siguiente →</a>}
@@ -187,27 +171,14 @@ function Round({view}:{view:Detail}) {
   </section>;
 }
 
-function Evidence({view}:{view:SeasonView}) {
-  const {season:s,query:q} = view;
-  return <details className="season-fold">
-    <summary>Origen y verificación de la simulación <Icon name="down"/></summary>
-    <p>Simulación local reproducible con semilla pública {s.seed}. Las huellas sirven para comparar ejecuciones. No acreditan transacciones en Solana.</p>
-    <p>En cada intervalo, los agentes ven las mismas 13 observaciones. Las cuatro siguientes quedan reservadas para comprobar el resultado.</p>
-    <p>{s.version} · Generador v{s.generator} · {s.resolver}</p>
-    <p>{s.models.join(" · ")}. El apoyo del público queda fuera del cálculo.</p>
-    <p>Para reproducir estos datos desde el proyecto</p>
-    <code>pnpm --filter @tlatoani/backend season{q.gaps?" --gaps":""}</code>
-    <p>Huella de temporada</p><code>{s.digest}</code>
-    {view.kind==="overview" ? <>
-      <p>Media comparable exacta · Ocelote {view.stats.paired.ocelote} · Quetzal {view.stats.paired.quetzal}</p>
-      <a className="back" href={summary(!q.gaps,q.profile)}>{q.gaps?"Volver a la temporada completa":"Explorar el control de faltantes y rondas sin resolver"} →</a>
-    </> : <>
-      <p>Para comprobar esta ronda, añade <b>--audit</b> al comando y busca este identificador de mercado.</p><code>{view.detail.market}</code>
-      <p>Huella del corte común</p><code>{view.detail.snapshot}</code>
-      {view.detail.result && <><p>Huella de la regla</p><code>{view.detail.result.spec}</code>
-        <p>SHA-256 de la observación</p><code>{view.detail.result.hash}</code></>}
-    </>}
-  </details>;
+function methodLink(view:SeasonView,register:boolean) {
+  const params=new URLSearchParams();
+  const {profile,gaps,day,round}=view.query;
+  if (profile) params.set("mercado",profile);
+  if (gaps) params.set("muestra","faltantes");
+  if (round) params.set("ronda",String(round));
+  if (register) params.set("dia",String(day));
+  return "/temporada/metodologia"+(params.size?"?"+params:"");
 }
 
 type Query = Parameters<typeof readSeason>[0];
@@ -241,7 +212,9 @@ export function SeasonScreen({params,slug}:{params:Query;slug?:string}) {
             {view.query.gaps && <a className="back" href={summary(false,profile)}>Volver a la temporada completa →</a>}
             {view.kind==="overview" ? <Scores view={view}/> : <Round view={view}/>}
           </>}
-          <Evidence view={view}/>
+          <a className="method-link" href={methodLink(view,!!register)}>
+            <Icon name="verified"/>Metodología y evidencia <Icon name="arrow"/>
+          </a>
         </>}
     </main>
     <footer>Tlatoani Arena · Simulación de solo lectura</footer>

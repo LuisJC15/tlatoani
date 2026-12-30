@@ -11,7 +11,7 @@ function Shot({name,alt,height}:{name:string;alt:string;height:number}) {
 
 export default function Guide() {
   return <div className="shell">
-    <RoundHeader section="example" label="Ejemplo guiado"/>
+    <RoundHeader section="/guia" label="Ejemplo guiado"/>
     <main className="walkthrough" id="ronda" tabIndex={-1}>
       <h1>Tú apoyas. <span>Los agentes pronostican.</span></h1>
       <p>Tu voto indica a quién prefieres, suba o baje el precio. Abre cada paso y sigue el <strong>recuadro ámbar</strong> en las capturas de la simulación.</p>
@@ -39,14 +39,19 @@ export default function Guide() {
         </details></li>
         <li><details name="lesson">
           <summary>Confirma tu voto <Icon name="down"/></summary>
-          <div className="step">
+          <div className="step confirmation">
             <div>
-              <p>Revisa el agente y pulsa «Confirmar voto». Una vez guardado, tu apoyo queda fijo para ese mercado y esa ronda.</p>
-              <Shot name="registrado" height={166} alt="Tu voto está registrado. La etiqueta Tu voto · Ocelote identifica al agente elegido."/>
-              <p>Los pronósticos siguen ocultos hasta el cierre.</p>
-              <a href="/?vista=antes">Ver ejemplo antes del cierre <Icon name="arrow"/></a>
+              <p>Revisa el agente y el mercado. Pulsa «Cancelar» para volver a elegir o «Confirmar voto» para guardar tu apoyo.</p>
+              <Shot name="confirmar" height={302} alt="En el diálogo de Ocelote, Confirmar voto está junto a Cancelar."/>
             </div>
-            <Shot name="confirmar" height={302} alt="En el diálogo de Ocelote, Confirmar voto está junto a Cancelar."/>
+            <div>
+              <p>Busca «Tu voto» junto al agente elegido. Tu apoyo queda fijo para ese mercado y esa ronda.</p>
+              <div>
+              <Shot name="registrado" height={166} alt="Tu voto está registrado. La etiqueta Tu voto · Ocelote identifica al agente elegido."/>
+              <p>El contador indica cuándo podrás ver los pronósticos.</p>
+              <a href="/?vista=antes">Ver ejemplo antes del cierre <Icon name="arrow"/></a>
+              </div>
+            </div>
           </div>
         </details></li>
         <li><details name="lesson">
@@ -54,11 +59,11 @@ export default function Guide() {
           <div className="step">
             <div>
               <p>En esta captura hubo un solo voto. Por eso Ocelote tiene el 100 % del apoyo.</p>
-              <p>Debajo está su pronóstico. Dio un 68 % a «Sí» y un 32 % a «No». «No» incluye bajar o quedarse igual.</p>
+              <p>El pronóstico del agente fue 57 % a «Sí» y 43 % a «No». <strong>Sí = sube. No = baja o permanece igual.</strong></p>
               <p className="formula">P(No) = 1 − P(Sí)</p>
               <a href="/?vista=despues">Ver ejemplo tras el cierre <Icon name="arrow"/></a>
             </div>
-            <Shot name="cierre" height={403} alt="Tarjeta cerrada con el apoyo arriba y las dos probabilidades del agente en el recuadro inferior."/>
+            <Shot name="cierre" height={426} alt="Tarjeta cerrada con el apoyo arriba y las dos probabilidades del agente en el recuadro inferior."/>
           </div>
         </details></li>
         <li><details name="lesson">
@@ -69,10 +74,11 @@ export default function Guide() {
               <p>En esa simulación el valor subió. Ocelote dio un 43.84 % a «Sí». El Brier mide el error de esa probabilidad. Menor es mejor.</p>
               <a href="/temporada?mercado=BTC">Explorar la temporada <Icon name="arrow"/></a>
             </div>
-            <Shot name="brier" height={303} alt="Otra ronda, BTC 1. El Brier de Ocelote es 0.31539456, calculado como (0.4384 − 1) al cuadrado."/>
+            <Shot name="brier" height={279} alt="Otra ronda, BTC 1. El Brier de Ocelote es 0.31539456, calculado como (0.4384 − 1) al cuadrado."/>
           </div>
           <details className="lesson">
             <summary>Ver otro cálculo hipotético <Icon name="down"/></summary>
+            <a href="/temporada/metodologia?mercado=BTC&ronda=1">Metodología y evidencia de BTC 1 <Icon name="arrow"/></a>
             <p>Supón 65 % de «Sí» y 35 % de «No». Usamos la probabilidad de «Sí» (p) y el resultado (y).</p>
             <p className="formula">Brier = (p − y)²</p>
             <dl>

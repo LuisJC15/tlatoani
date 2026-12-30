@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { realpathSync, mkdtempSync, rmSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "pg";
+import { readSeason } from "../src/season-reader.ts";
 import { readerExercise } from "./reader.mjs";
 
 // El transporte usa el puerto del hijo. Host y Origin conservan el contrato de la demo.
@@ -97,8 +98,25 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
     assert.equal((await vote({"x-direction":"up"})).status,400);
     const path="?mercado=BTC&ronda="+id;
     for (const rsc of [false,true]){
+      for (const mercado of ["BTC","ETH","SOL"]) {
+        const report=readSeason({mercado});
+        const body=await page("?mercado="+mercado+"&ronda="+id,rsc);
+        // Flight entrega los datos al componente de voto. El HTML contiene las etiquetas.
+        if (rsc) {
+          assert.match(body,/"history":\{"resolved":180/);
+          assert.match(body,/"covered":180/);
+        } else {
+          assert.match(body,/Temporada sintética/);
+          assert.match(body,/Brier medio/);
+          assert.match(body,/Cobertura/);
+          assert.ok(body.includes("/temporada/"+mercado.toLowerCase()));
+        }
+        for (const agent of ["ocelote","quetzal"]) assert.ok(body.includes(Number(report.stats[agent].mean).toFixed(4)));
+        assert.ok(!body.includes(report.season.digest));
+        assert.doesNotMatch(body,/snapshot_hash|forecast|counts|Pronóstico simulado|votos registrados/);
+      }
       const text=await page(path,rsc);
-      assert.match(text,/Votación abierta/);
+      assert.match(text,rsc ? /"voted":false/ : /Votación abierta/);
       assert.doesNotMatch(text,/forecast|counts|Pronóstico simulado|votos registrados|Tu pronóstico|submitted|not_up/);
     }
     assert.match(await page(path+"&ronda=1"),/Ronda no disponible/);
@@ -112,6 +130,12 @@ test("demo HTTP y PostgreSQL aislados · voto, privacidad, reinicio y cierre",as
     for (const shift of [-1,1]) assert.equal((await vote({"x-round":String(id+shift)})).status,409);
     assert.deepEqual(await sql("SELECT count(*)::int AS n FROM demo.ballots"),[{n:2}]);
     assert.match(await page(path),/Tu voto está registrado/);
+    for (const rsc of [false,true]){
+      const voted=await page(path,rsc);
+      assert.match(voted,rsc ? /"voted":true/ : /Apoyo registrado · Pronósticos disponibles en/);
+      if (rsc) assert.match(voted,/"history":null/);
+      assert.doesNotMatch(voted,/forecast|counts|Pronóstico simulado|votos registrados|Brier medio/);
+    }
     assert.doesNotMatch(await page("?mercado=SOL"),/Tu voto está registrado/);
     const race=await Promise.all(["ocelote","quetzal"].map(agent=>vote({"x-market":"SOL","x-agent":agent})));
     assert.deepEqual(race.map(res=>res.status).sort(),[200,409]);

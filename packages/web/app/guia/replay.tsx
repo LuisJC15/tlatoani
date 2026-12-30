@@ -17,8 +17,8 @@ export function Steps({children}:{children:ReactNode}) {
 export function Replay() {
   const [playing,setPlaying]=useState(false);
   return <div className="guide-replay">
-    <img className="still" src="/guia/apoyo.png" alt="Botón Apoyar a Ocelote al pie de la tarjeta del agente." width="400" height="244" loading="lazy"/>
-    {playing && <img className="sequence" src="/guia/voto.gif" width="520" height="400"
+    <img className="still" src="/guia/apoyo.png" alt="Botón Apoyar a Ocelote al pie de la tarjeta del agente." width="400" height="423" loading="lazy"/>
+    {playing && <img className="sequence" src="/guia/voto.gif" width="440" height="466"
       alt="Apoyar a Ocelote, confirmar el voto y comprobar el mensaje de registro."/>}
     <button type="button" onClick={()=>setPlaying(!playing)}>
       {playing?"Volver a la captura":"Ver cómo votar · 5 s"}

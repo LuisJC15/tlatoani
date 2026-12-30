@@ -109,10 +109,6 @@
   .season-filter a[aria-current] { outline: 2px solid Highlight }
 }
 
-@media (min-width: 46rem) and (max-width: 57rem) {
-  .season .global { width: 100% }
-  html:has(.season) { scroll-padding-top: 132px }
-}
 
 .register-link {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
@@ -127,3 +123,13 @@
 .season-scores .season-note { max-width: 68ch }
 .season-scores .season-line:last-of-type { align-items: start; margin-bottom: 18px }
 .season .trail { margin-bottom: 8px }
+
+.method-link {
+  display: inline-flex; align-items: center; gap: 10px; min-height: var(--target);
+  color: var(--focus); font-weight: 600; font-size: var(--label); margin-top: 12px;
+}
+.method-link:hover { text-decoration: underline }
+.methodology { margin-top: 20px; max-width: 52rem }
+.methodology p { margin: 14px 0; max-width: 70ch }
+.methodology strong { color: var(--focus) }
+.methodology code { display: block; overflow-wrap: anywhere; white-space: pre-wrap; padding: 12px; border-radius: 10px; background: var(--surface) }

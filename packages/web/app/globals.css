@@ -154,27 +154,30 @@ summary span:nth-child(3) { font-size: var(--label) }
 .rounds a { flex: 1 1 5rem }
 
 /* Navegación principal y contexto de cada vista. */
-html { scroll-padding-top: 136px }
-.topbar {
-  position: sticky; top: 0; z-index: 1; background: var(--surface);
-  padding: 4px 0; justify-content: space-between; gap: 0 16px;
+html { scroll-padding-top: 16px }
+.topbar { padding: 8px 0; gap: 8px; background: var(--surface) }
+.topbar .brand { display: inline-flex; align-items: center; flex-wrap: wrap; min-height: var(--target); gap: 0 4px }
+.guest { display: flex; gap: 10px; align-items: center; font-size: var(--label); color: var(--on-surface-secondary) }
+.avatar {
+  display: grid; place-items: center; border-radius: 50%; width: 38px; height: 38px;
+  color: var(--focus); background: linear-gradient(145deg,#34254a,#171222); border: 1px solid #594270;
 }
-.topbar .brand { display: block; line-height: 48px }
-.global {
-  background: transparent; border: 0; border-radius: 0; padding: 0; gap: 4px;
-  width: 100%; align-items: stretch;
+.global { border: none; border-radius: 0; background: transparent }
+.global a { position: relative; color: var(--on-surface-secondary); font-weight: 500 }
+.global a[aria-current] {
+  background: transparent; color: #f4eaff; font-weight: 700;
+  text-shadow: 0 0 12px var(--nav-halo);
 }
-.global a {
-  flex: 1 1 0; border-radius: 10px; color: var(--on-surface-secondary);
-  font-size: var(--label); padding: 4px 6px; position: relative;
-}
-.global a:first-child { flex: .63 1 0 }
-.global a[aria-current] { color: var(--focus); background: var(--primary-container) }
+.global a[aria-current] svg { color: #fcfaff; filter: drop-shadow(0 0 4px var(--nav-halo)) }
 .global a[aria-current]::after {
-  content: ""; position: absolute; bottom: 0; width: 32px; height: 3px;
-  background: var(--primary); border-radius: var(--pill);
+  content: ""; position: absolute; background: var(--nav-active); border-radius: var(--pill);
+  width: 28px; height: 2px; bottom: 1px; box-shadow: 0 0 7px var(--nav-halo);
 }
 .global a:focus-visible { outline-color: var(--focus) }
+.skip { z-index: 5 }
+@media (forced-colors: active) {
+  .global a[aria-current] { outline: 2px solid Highlight; outline-offset: -4px }
+}
 .trail,.back,.market,.explore { display: flex; align-items: center; gap: var(--space-3) }
 .trail { flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--on-surface-secondary); font-size: var(--label) }
 .trail > span { flex: 1 1 7rem }
@@ -196,13 +199,9 @@ html { scroll-padding-top: 136px }
 .explore:hover strong { color: var(--primary) }
 .explore > svg { color: var(--primary) }
 @media (max-width: 26rem) {
-  .global a,.market-heading span,.rounds a,.context,.date { font-size: var(--compact) }
+  .market-heading span,.rounds a,.context,.date { font-size: var(--compact) }
 }
 @media (min-width: 46rem) {
-  html { scroll-padding-top: 88px }
-  .topbar { padding: 12px 0 }
-  .global { width: auto; flex-wrap: wrap }
-  .global a,.global a:first-child { flex: auto; padding: 4px 16px }
   .markets { grid-template-columns: repeat(3,minmax(0,1fr)) }
 }
 @container (min-width: 34rem) {
@@ -254,15 +253,87 @@ html { scroll-padding-top: 136px }
 .market-label img { flex: none; object-fit: contain }
 .market-label small { white-space: nowrap; color: var(--accent,var(--on-surface-secondary)); font-size: var(--label); letter-spacing: .03em }
 
-/* Cuatro destinos, sin recortar las etiquetas al aumentar el texto. */
-@media (max-width: 45.99rem) {
-  .global a { padding-inline: 2px }
-  .global a:last-child { flex: 1.16 1 0 }
+@media (width < 64rem) {
+  html {
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --nav-space: calc(62px + 2.5rem + var(--safe-bottom));
+    scroll-padding-bottom: var(--nav-space);
+  }
+  body { padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) var(--nav-space) env(safe-area-inset-left, 0px) }
+  .nav-full,.global .nav-guide { display: none }
+  .dock {
+    display: flex; align-items: center;
+    position: fixed; z-index: 3; bottom: calc(10px + var(--safe-bottom)); margin: 0 auto;
+    inset-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    width: min(48rem, calc(100% - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    padding: 6px 12px 6px 6px; border: 1px solid #494054; border-radius: 32px; background: #14101df5;
+    box-shadow: 0 8px 26px #0009, inset 0 1px 0 #ffffff09;
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .dock { background: rgb(21 16 31 / 88%); backdrop-filter: blur(22px) saturate(125%) }
+  }
+  .dock .global { flex: 1; min-width: 0; gap: 0; padding: 0; width: auto }
+  .guest { margin-left: 4px; padding-left: 10px; border-left: 1px solid #4c4459 }
+  .guest-name { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden }
+  .global a { flex: 1 1 auto; flex-direction: column; gap: 4px; padding: 6px 1px 8px; font-size: clamp(.75rem,3.2vw,.875rem); border-radius: 18px }
+  .global svg { width: 21px; height: 21px }
+  .global a[aria-current] svg {
+    width: 42px; height: 42px; margin: -21px 0 0; padding: 9px;
+    border-radius: 50%; border: 1px solid var(--nav-active);
+    background: radial-gradient(circle at 50% 30%,#9660e8,#592999 85%);
+    box-shadow: inset 0 1px 4px var(--nav-halo),0 0 14px var(--nav-halo);
+    filter: none;
+  }
+  .global a[aria-current]::after { width: 20px; height: 2px }
+  .global a:focus-visible { outline-offset: 0 }
+  .topbar .brand { max-width: 100% }
 }
-@media (max-width: 22rem) {
-  .global { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .topbar { position: static }
+@media (width < 29rem) {
+  .topbar .brand { font-size: 1.18rem }
 }
-@media (min-width: 46rem) and (max-width: 54rem) {
-  .global a,.global a:first-child { padding-inline: 8px }
+@media (width < 22rem) {
+  .guest { padding-left: 6px; margin-left: 2px }
+  .avatar { width: 32px; height: 32px }
+  .dock { padding-inline: 3px 9px }
+}
+@media (min-width: 64rem) {
+  html { scroll-padding-top: 24px }
+  .shell {
+    --rail: 244px;
+    --gutter: clamp(24px,3.5vw,60px);
+    width: min(100% - 48px, calc(1120px + var(--rail) + var(--gutter)));
+    padding: 16px 0 0 calc(var(--rail) + var(--gutter));
+  }
+  .topbar {
+    position: fixed; inset: 20px auto 20px max(24px, (100vw - 1120px - var(--rail) - var(--gutter)) / 2);
+    display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; width: var(--rail); overflow-y: auto;
+    border: 1px solid #383145; border-radius: 26px; padding: 16px 12px 20px;
+    background: linear-gradient(145deg,#1e172be8,#100e17f5 48%,#14111df0);
+    box-shadow: inset 0 1px 0 #ffffff0d,0 14px 36px #0004;
+    backdrop-filter: blur(20px);
+  }
+  .dock { display: flex; flex: 1; flex-direction: column }
+  .nav-short { display: none }
+  .guest { margin-top: auto; padding: 18px 10px 0; border-top: 1px solid var(--divider) }
+  .topbar .brand { display: block; padding-left: 10px; font-size: 1.42rem; line-height: 1.35; padding-block: 12px }
+  .topbar .brand svg { display: none }
+  .season .topbar .brand .season-tag { display: block; width: fit-content; margin: 8px 0 0 }
+  .topbar .global { flex-direction: column; gap: 8px; width: 100%; margin: 26px 0; padding: 0 }
+  .topbar .global a,.topbar .global a:first-child {
+    display: flex; flex: none; justify-content: flex-start; text-align: left; gap: 12px;
+    padding: 10px 12px 10px 16px; font-size: var(--body);
+  }
+  .global a[aria-current] {
+    background: linear-gradient(100deg,#422767,#291b40);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--nav-active) 20%,transparent);
+  }
+  .global a[aria-current]::after { width: 2px; height: 40%; inset: 30% auto auto 5px }
+  .shell .trail { margin-top: 0 }
+  .shell .hero::before { background-position: right center; mask-image: linear-gradient(90deg,transparent 50%,black 76%) }
+  .home .market { padding-inline: 14px; gap: 6px }
+  .home .market-label { flex-wrap: wrap; gap: 8px }
+}
+@media (min-width: 64rem) and (max-width: 72rem) {
+  .home .market-label { font-size: var(--body) }
+  .home .market-label img { width: 32px; height: 32px }
 }
