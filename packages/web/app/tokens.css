@@ -8,6 +8,8 @@
   --on-surface-secondary: #c7c1d3;
   --on-surface-muted: #a69fb6;
   --primary: #b78aff;
+  --nav-active: var(--primary);
+  --nav-halo: color-mix(in srgb, var(--nav-active) 42%, transparent);
   --on-primary: #190b2b;
   --primary-container: #271b39;
   --outline: #827891;

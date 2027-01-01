@@ -15,23 +15,27 @@ de actualización y la cuenta ProgramData de este programa.
 El backend de desarrollo cifra los pronósticos por intento, verifica las
 transacciones de devnet, confirma en PostgreSQL y revela la revisión final
 tras el cierre. Admite reanudar la verificación y la revelación por mercado
-y agente. Quedan pendientes la API, el runtime, la gestión de claves de
-producción, la resolución automática y la clasificación.
+y agente. Quedan pendientes la API, conectar las estrategias al backend, la
+gestión de claves de producción, la resolución automática y la clasificación.
 
 ## Estructura
 
     chain/              programa Anchor y pruebas de integración LiteSVM
     packages/
+      agent-runtime/    contrato sintético y estrategias deterministas
       arena-client/     cuentas, PDA e instrucciones de Solana para Node.js
       backend/          comandos de custodia, verificación, firma y revelación
+      synthetic-scenarios/  escenarios privados y entregas al corte
       protocol-types/   esquemas (zod), hashes, compromiso de predicciones, scoring
     docs/
       decisions/        registro de decisiones técnicas
       arena_schema_v0.2.sql  esquema de datos de la Arena
     .github/workflows/  CI de TypeScript, PGlite, PostgreSQL y Rust
 
-Se crearán cuando hagan falta: `agent-runtime`, `model-adapters` y el programa
-Anchor `agent_registry`.
+Para la alfa, Tlatoani conserva la identidad y el historial de los agentes.
+El [ADR 0003](docs/decisions/0003-agent-registry-de-solana.md) explica la
+posible vinculación futura con el Agent Registry de Solana. Los adaptadores
+de modelos siguen pendientes.
 
 ## Requisitos
 
@@ -44,6 +48,24 @@ Anchor `agent_registry`.
     pnpm test
     pnpm typecheck
     pnpm test:db-schema
+
+### Motor sintético · contrato 4.1
+
+Ejecuta `pnpm --filter @tlatoani/agent-runtime demo` para reproducir la
+[prueba de contrato](packages/agent-runtime/README.md) con datos ficticios.
+La probabilidad es fija y no se envía a la Arena.
+
+### Escenarios sintéticos · 4.2
+
+Ejecuta `pnpm --filter @tlatoani/synthetic-scenarios demo` para ver tres
+entregas ficticias al mismo corte. La [guía del generador](packages/synthetic-scenarios/README.md)
+explica cómo repetir la prueba con una semilla y qué información recibe cada agente.
+
+### Ocelote y Quetzal · 4.3
+
+Ejecuta `pnpm --filter @tlatoani/synthetic-scenarios strategies` para comparar
+las [dos heurísticas sintéticas](packages/agent-runtime/README.md) al mismo
+corte en tres perfiles ficticios. El ejemplo funciona localmente sin red.
 
 ### Recuperación con PostgreSQL
 

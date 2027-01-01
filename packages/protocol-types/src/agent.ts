@@ -13,7 +13,7 @@ export const AgentNameSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{2,31}
  * y se compromete: cambiar cualquier campo crea una versión nueva.
  * Solo enteros: nada de decimales en lo que se hashea.
  */
-export const AgentConfigSchema = z
+const ForecasterConfigSchema = z
   .object({
     template: z.literal("forecaster_v1"),
     model_id: z.string().min(1).max(100),
@@ -26,6 +26,26 @@ export const AgentConfigSchema = z
       .default([]),
   })
   .strict();
+
+// El model_id fija la implementación y sus constantes. Cambiarlas requiere otro ID.
+const deterministic = z.strictObject({
+  template: z.literal("deterministic_v1"),
+  max_llm_calls_per_prediction: z.literal(0),
+  tools: z.tuple([]),
+});
+
+export const DeterministicConfigSchema = z.discriminatedUnion("model_id", [
+  deterministic.extend({
+    model_id: z.literal("fixture_constant_v1"),
+    p_yes_bps: z.number().int().min(1).max(9999),
+  }),
+  deterministic.extend({ model_id: z.enum(["ocelote_v1", "quetzal_v1"]) }),
+]);
+
+export const AgentConfigSchema = z.discriminatedUnion("template", [
+  ForecasterConfigSchema,
+  DeterministicConfigSchema,
+]);
 
 export type AgentConfig = z.infer<typeof AgentConfigSchema>;
 

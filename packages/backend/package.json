@@ -7,6 +7,11 @@
     "store": "node src/cli.ts store",
     "reveal": "node src/cli.ts reveal",
     "test:devnet": "node scripts/replay.mjs",
+    "season": "node scripts/season.mjs",
+    "test:season-reader": "node --test scripts/season-reader-check.mjs",
+    "test:season": "node --test scripts/season-check.mjs",
+    "test:brier": "node --test scripts/brier-check.mjs",
+    "test:agents": "node --test scripts/agents-check.mjs",
     "test:restart": "node scripts/replay.mjs --restart",
     "round": "node scripts/round.mjs",
     "typecheck": "tsc --noEmit",
@@ -18,7 +23,9 @@
     "test:polls": "node --test scripts/polls-check.mjs"
   },
   "dependencies": {
+    "@tlatoani/agent-runtime": "workspace:*",
     "@tlatoani/arena-client": "workspace:*",
+    "@tlatoani/synthetic-scenarios": "workspace:*",
     "@tlatoani/protocol-types": "workspace:*",
     "pg": "8.23.1"
   },
@@ -26,6 +33,7 @@
     "@types/pg": "8.23.1"
   },
   "exports": {
+    "./season-reader": "./src/season-reader.ts",
     "./round-reader": "./src/round-reader.ts",
     "./polls": "./src/polls.ts"
   }

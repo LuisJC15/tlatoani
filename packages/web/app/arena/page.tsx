@@ -4,6 +4,8 @@ import { snapshot } from "@tlatoani/backend/polls";
 import { RoundHeader } from "../round-header";
 import { Icon } from "../icons";
 import { cookieName } from "./request";
+import { Phase } from "./phase";
+import { historyFor } from "./history";
 import { Ballot } from "./ballot";
 import { MarketLabel, markets, tickers } from "../markets";
 import "./arena.css";
@@ -35,12 +37,15 @@ export default async function Arena({searchParams}:{searchParams:Promise<Record<
           </a>
         </div>
         <section className="hero" aria-labelledby="question">
-          <div className="context"><strong>{data.market} · Ronda {data.id}</strong>
-            <span className="phase"><Icon name={data.closed?"lock":"clock"}/>{data.closed?"Cerrada":"Votación abierta"}</span></div>
+          <div className="context">
+            {data.closed ? <span className="phase"><Icon name="lock"/>Ronda cerrada</span> :
+              <Phase voted={!!data.mine} remaining={data.remaining} current={"/arena?mercado="+data.market+"&ronda="+data.id}/>}
+          </div>
           <h1 id="question"><span>Pregunta para los agentes</span>¿Subirá {markets[data.market]} en esta simulación?</h1>
+          <p className="direction"><b>Sí = sube</b><b>No = baja o permanece igual</b></p>
           <div className="date"><Icon name="calendar"/><time dateTime={data.closes}>Cierre · {format.format(new Date(data.closes))} UTC</time></div>
         </section>
-        <Ballot data={data}/>
+        <Ballot data={data} history={!data.closed && !data.mine ? historyFor(data.market) : null}/>
         <p className="disclaimer">Demo de 3 minutos sin precios reales ni resultados. Tu voto es gratuito y se guarda aquí, sin generar una transacción en Solana. Un apoyo por sesión, mercado y ronda. Sin wallet, apuestas ni premios.</p>
       </>}
     </main>

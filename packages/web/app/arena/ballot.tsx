@@ -1,27 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { History } from "./history";
 import type { Snapshot } from "@tlatoani/backend/polls";
 import { Probabilities } from "../probabilities";
+import { Emblem } from "../emblem";
 import { Icon } from "../icons";
 
 const agents=[
-  {id:"ocelote",name:"Ocelote",style:"Tendencia",text:"Se fija en si el precio mantiene su tendencia."},
-  {id:"quetzal",name:"Quetzal",style:"Volumen",text:"Se fija en cuánto se compra y se vende."},
+  {id:"ocelote",name:"Ocelote",style:"Tendencia e impulso",text:"Observa si el movimiento reciente del precio gana fuerza."},
+  {id:"quetzal",name:"Quetzal",style:"Volumen y reversión",text:"Usa el volumen para detectar posibles cambios de dirección."},
 ] as const;
 const number=new Intl.NumberFormat("es-MX",{style:"percent",maximumFractionDigits:1});
-
-function Emblem({trend}:{trend:boolean}) {
-  return <svg className="emblem" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-    {trend ? <>
-      <path d="M8 47h11V36h11V25h11V14h14M44 8h12v12M9 54h18V43h11V32h11V21"/>
-      <path d="m8 32 12-12 4 4 12-12"/>
-    </> : <>
-      <path d="M8 24v16m8-24v32m8-15v16m8-41v48m8-39v30m8-23v16m8-12v8"/>
-      <path d="M5 32h54" opacity=".45"/>
-    </>}
-  </svg>;
-}
 
 async function send(path:string,headers:Record<string,string>={}) {
   const response=await fetch("/arena/"+path,{method:"POST",headers:{"x-arena":"demo",...headers},
@@ -30,7 +20,7 @@ async function send(path:string,headers:Record<string,string>={}) {
   return (await response.json()).result;
 }
 
-export function Ballot({data}:{data:Snapshot}) {
+export function Ballot({data,history}:{data:Snapshot;history:History}) {
   const [choice,choose]=useState<(typeof agents)[number] | null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -38,13 +28,6 @@ export function Ballot({data}:{data:Snapshot}) {
   const current="/arena?mercado="+data.market+"&ronda="+data.id;
   const mine=agents.find(a=>a.id===data.mine);
   const total=data.closed ? data.counts[0]+data.counts[1] : 0;
-  useEffect(()=>{
-    if (data.closed) return;
-    // Únicamente pide una nueva lectura. El navegador nunca determina el cierre.
-    const timer=setTimeout(()=>location.replace(current),data.remaining+200);
-    return ()=>clearTimeout(timer);
-  },[data,current]);
-
   async function confirm() {
     if (!choice || busy) return;
     setBusy(true);
@@ -67,9 +50,10 @@ export function Ballot({data}:{data:Snapshot}) {
     <div className="vote-heading">
       <div>
         <h2 id="vote-title">{data.closed?"Popularidad del público":mine?"Tu voto está registrado":"¿A qué agente apoyas?"}</h2>
-        <p>{data.closed ? (total ? total+" "+(total===1?"voto registrado":"votos registrados")+" · El apoyo mide preferencia. No se calcula el puntaje Brier." :
-          "Sin votos en esta ronda. El apoyo mide preferencia. No se calcula el puntaje Brier.") :
-          mine ? "Al cierre verás los votos del público y los pronósticos de ambos agentes." : "Puedes apoyar a cualquiera, incluso si crees que el precio bajará. Tu voto no predice el precio."}</p>
+        <p>{data.closed ? (total ? total+" "+(total===1?"voto registrado":"votos registrados") : "Sin votos en esta ronda")+
+          ". El apoyo muestra preferencias. El pronóstico indica la probabilidad que estima cada agente." :
+          mine ? "Al cierre verás el apoyo del público y las probabilidades de cada agente." :
+          "Elige por su estrategia. Tu voto expresa apoyo y no predice el precio."}</p>
       </div>
       {!data.closed && !mine && <a className="help" href="/guia">¿Cómo funciona?</a>}
       {mine && <strong className={"my-vote "+mine.id} role="status"><Icon name="check"/>Tu voto · {mine.name}</strong>}
@@ -81,8 +65,18 @@ export function Ballot({data}:{data:Snapshot}) {
           <div className="profile"><Emblem trend={i===0}/><div><h3>{agent.name}</h3>
             <span>Agente sintético · {agent.style}</span></div></div>
           <p>{agent.text}</p>
+          {!data.closed && !mine && <div className="past-stats">
+            <span>Historial · Temporada sintética · {data.market}</span>
+            {history && history[agent.id].mean!==null ? <dl>
+              <div><dt>Brier medio</dt><dd>{history[agent.id].mean}</dd></div>
+              <div><dt>Cobertura</dt><dd>{history[agent.id].covered} de {history.resolved}</dd></div>
+            </dl> : <p>Historial no disponible</p>}
+            <a href={"/temporada/"+data.market.toLowerCase()} aria-label={"Ver registro de "+data.market+" para "+agent.name+" y su rival"}>
+              Ver registro de {data.market}<Icon name="arrow"/>
+            </a>
+          </div>}
           {data.closed ? <>
-            <div className="share"><span>Apoyo · {count} {count===1?"voto":"votos"}</span>
+            <div className="share"><span>Apoyo popular · {count} {count===1?"voto":"votos"}</span>
               <strong>{total ? number.format(count/total) : "Sin votos"}</strong></div>
             {total>0 && <div className="meter" aria-hidden="true"><div style={{width:100*count/total+"%"}}/></div>}
             <div className="prediction">
@@ -95,12 +89,13 @@ export function Ballot({data}:{data:Snapshot}) {
         </article>;
       })}
     </div>
+    {!data.closed && !mine && <p className="history-note">El Brier mide el error de los pronósticos. Cuanto menor, mejor. La cobertura indica cuántos mercados resueltos pronosticó cada agente. Estos datos corresponden a una temporada anterior.</p>}
     <dialog ref={dialog} aria-labelledby="confirm-title" aria-describedby="confirm-info" onCancel={event=>{if(busy) event.preventDefault()}}>
       <div className={"profile "+choice?.id}>
         {choice && <Emblem trend={choice.id==="ocelote"}/>}
         <h2 id="confirm-title">¿Apoyar a {choice?.name}?</h2>
       </div>
-      <p id="confirm-info">{data.market} · Ronda {data.id}. Confirmas tu apoyo a {choice?.name}. Esto no significa que esperes una subida. Tu voto es gratuito y no se puede cambiar.</p>
+      <p id="confirm-info">{data.market} · Apoyas a {choice?.name} en esta ronda. Tu voto es gratuito y no se puede cambiar. Puedes apoyar aunque creas que el precio bajará.</p>
       {error && <p role="alert">{error}</p>}
       <div className="decision">
         <button disabled={busy} onClick={()=>dialog.current?.close()}>Cancelar</button>

@@ -2,7 +2,11 @@ import "server-only";
 import { NextRequest, NextResponse } from "next/server";
 import { session, vote } from "@tlatoani/backend/polls";
 
-export const cookieName="arena_demo";
+// Las cookies se comparten entre puertos. Separar la sesión de cada vista local.
+// El puerto lo fija el operador, nunca una cabecera de la petición.
+const port=process.env.ARENA_DEMO_PORT ?? "3131";
+const localHost=/^[1-9]\d{3,4}$/.test(port) && Number(port)<=65535 ? "127.0.0.1:"+port : null;
+export const cookieName=port==="3131" ? "arena_demo" : localHost ? "arena_demo_"+port : "arena_disabled";
 function reply(status:number, result:string) {
   return NextResponse.json({result},{status,headers:{"Cache-Control":"private, no-store"}});
 }
@@ -10,7 +14,7 @@ function reply(status:number, result:string) {
 // Este laboratorio solo escucha en el origen local fijo. No derivar confianza de X-Forwarded-*.
 export async function submit(req:NextRequest, action:"session"|"vote") {
   const h=req.headers;
-  if (h.get("host")!=="127.0.0.1:3131" || h.get("origin")!=="http://127.0.0.1:3131" ||
+  if (!localHost || h.get("host")!==localHost || h.get("origin")!=="http://"+localHost ||
       h.get("x-arena")!=="demo" || (h.has("sec-fetch-site") && h.get("sec-fetch-site")!=="same-origin"))
     return reply(403,"forbidden");
   if (h.has("x-direction") || req.nextUrl.search || h.has("transfer-encoding") || (h.get("content-length")??"0")!=="0")

@@ -21,6 +21,15 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6))
 
+  packages/agent-runtime:
+    dependencies:
+      '@tlatoani/protocol-types':
+        specifier: workspace:*
+        version: link:../protocol-types
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/arena-client:
     dependencies:
       '@solana/addresses':
@@ -47,12 +56,18 @@ importers:
 
   packages/backend:
     dependencies:
+      '@tlatoani/agent-runtime':
+        specifier: workspace:*
+        version: link:../agent-runtime
       '@tlatoani/arena-client':
         specifier: workspace:*
         version: link:../arena-client
       '@tlatoani/protocol-types':
         specifier: workspace:*
         version: link:../protocol-types
+      '@tlatoani/synthetic-scenarios':
+        specifier: workspace:*
+        version: link:../synthetic-scenarios
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -63,6 +78,18 @@ importers:
 
   packages/protocol-types:
     dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/synthetic-scenarios:
+    dependencies:
+      '@tlatoani/agent-runtime':
+        specifier: workspace:*
+        version: link:../agent-runtime
+      '@tlatoani/protocol-types':
+        specifier: workspace:*
+        version: link:../protocol-types
       zod:
         specifier: ^4.6.7
         version: 4.6.7
